@@ -50,7 +50,7 @@ public sealed class IndexedTagStore(ITagStore streams, Lazy<ITagIndex> index, IF
         {
             await streams.SetAsync(path, tags, cancellationToken).ConfigureAwait(false);
         }
-        catch (IOException ex) when (ex is not FileNotFoundException and not DirectoryNotFoundException)
+        catch (IOException ex) when (ex is not FileNotFoundException and not DirectoryNotFoundException and not TagBusyException)
         {
             // No streams here: the index alone carries the tags (spec §11.2 fallback).
         }

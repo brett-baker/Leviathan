@@ -36,6 +36,29 @@ public sealed class AlternateStreamTagStore(TimeProvider? time = null) : ITagSto
         return Task.Run(() => Write(path, tags), cancellationToken);
     }
 
+    // Another process (or another tag change on the same file) has the stream open for a moment: wait a little before giving up.
+    private static FileStream OpenWithRetry(string path, FileMode mode, FileAccess access, FileShare share)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(StreamPath(path), mode, access, share);
+            }
+            catch (IOException ex) when (IsSharingViolation(ex))
+            {
+                if (attempt >= 5)
+                {
+                    throw new TagBusyException($"{Path.GetFileName(path)} is being used by another program, so its tag could not be read or changed just now.", ex);
+                }
+
+                Thread.Sleep(100 * (attempt + 1));
+            }
+        }
+    }
+
+    private static bool IsSharingViolation(IOException ex) => (ex.HResult & 0xFFFF) is 32 or 33;
+
     private static string StreamPath(string path) => path + ":" + StreamName;
 
     private static IReadOnlySet<int> Read(string path)
@@ -48,7 +71,7 @@ public sealed class AlternateStreamTagStore(TimeProvider? time = null) : ITagSto
 
         try
         {
-            using var stream = new FileStream(StreamPath(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var stream = OpenWithRetry(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var document = JsonSerializer.Deserialize<Document>(stream, JsonOptions);
             return document?.Tags is { } tags ? new HashSet<int>(tags) : new HashSet<int>();
         }
@@ -60,7 +83,7 @@ public sealed class AlternateStreamTagStore(TimeProvider? time = null) : ITagSto
         {
             return new HashSet<int>(); // damaged stream: treated as no tags, and the next write replaces it
         }
-        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or IOException)
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException || (ex is IOException && ex is not TagBusyException))
         {
             throw Unsupported(path, ex);
         }
@@ -88,11 +111,11 @@ public sealed class AlternateStreamTagStore(TimeProvider? time = null) : ITagSto
             }
             else
             {
-                using var stream = new FileStream(StreamPath(path), FileMode.Create, FileAccess.Write, FileShare.None);
+                using var stream = OpenWithRetry(path, FileMode.Create, FileAccess.Write, FileShare.None);
                 JsonSerializer.Serialize(stream, new Document(SchemaVersion, [.. tags.Order()], _time.GetUtcNow()), JsonOptions);
             }
         }
-        catch (Exception ex) when (ex is NotSupportedException or ArgumentException || (ex is IOException && ex is not FileNotFoundException))
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException || (ex is IOException && ex is not FileNotFoundException and not TagBusyException))
         {
             throw Unsupported(path, ex);
         }
@@ -131,3 +154,6 @@ public sealed class AlternateStreamTagStore(TimeProvider? time = null) : ITagSto
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 }
+
+/// <summary>The tag stream of a file is in use by another program right now. Not the same as a location that cannot hold tags: the tag is neither lost nor moved to the index, the change simply did not happen.</summary>
+public sealed class TagBusyException(string message, Exception inner) : IOException(message, inner);

@@ -34,6 +34,25 @@ public sealed class TagStorageOnDiskTests : IDisposable
     }
 
     [Fact]
+    public async Task Set_WhileAnotherProgramHoldsTheStream_IsBusy_NotSilentlyIndexOnly()
+    {
+        var path = Path.Combine(_folder, "busy.mp4");
+        File.WriteAllText(path, "x");
+        var streams = new AlternateStreamTagStore();
+        var store = Store(out _);
+        await store.SetAsync(path, new HashSet<int> { 1 }, default);
+
+        using (new FileStream(path + ":" + AlternateStreamTagStore.StreamName, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await Assert.ThrowsAsync<TagBusyException>(() => store.SetAsync(path, new HashSet<int> { 2 }, default));
+            Assert.Equal(new HashSet<int> { 1 }, await store.GetAsync(path, default)); // a busy read falls back to what the index knows, never an error
+        }
+
+        await store.SetAsync(path, new HashSet<int> { 2 }, default);
+        Assert.Equal(new HashSet<int> { 2 }, await streams.GetAsync(path, default));
+    }
+
+    [Fact]
     public void Identity_OfARealFile_IsStable_AndSurvivesARename()
     {
         var path = Path.Combine(_folder, "a.txt");
