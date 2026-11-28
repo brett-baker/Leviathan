@@ -37,8 +37,10 @@ public sealed class TriageCommandsTests
     [InlineData("G", "triageMode.keep")]
     [InlineData("Delete", "triageMode.discard")]
     [InlineData("X", "triageMode.discard")]
-    [InlineData("1", "triageMode.tag1")]
-    [InlineData("9", "triageMode.tag9")]
+    [InlineData("Shift+1", "triageMode.tag1")]
+    [InlineData("Shift+9", "triageMode.tag9")]
+    [InlineData("1", "triageMode.discardReason1")]
+    [InlineData("0", "triageMode.discardReason10")]
     [InlineData("Ctrl+0", "triageMode.clearTags")]
     [InlineData("Down", "triageMode.skip")]
     [InlineData("Tab", "triageMode.skip")]
@@ -346,12 +348,12 @@ public sealed class TriageDispatcherTests
     }
 
     [Fact]
-    public async Task NumberKeys_ToggleTags_WithoutAdvancing()
+    public async Task ShiftNumberKeys_ToggleTags_WithoutAdvancing()
     {
         var (dispatcher, _, actions) = await StartAsync();
 
-        await Press(dispatcher, "3");
-        await Press(dispatcher, "7");
+        await Press(dispatcher, "Shift+3");
+        await Press(dispatcher, "Shift+7");
         await Press(dispatcher, "Ctrl+0");
 
         Assert.Equal(["tag 3", "tag 7", "cleartags"], actions.Log);

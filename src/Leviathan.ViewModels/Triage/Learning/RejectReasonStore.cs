@@ -89,6 +89,37 @@ public sealed class RejectReasonStore(IFileSystem fileSystem, string path)
         return true;
     }
 
+    /// <summary>
+    /// Moves a reason to position <paramref name="newIndex"/> (0 is first; clamped to the list), so the user can put the ones used most under
+    /// the first keys. Returns false when the reason is not there or already is at that position.
+    /// </summary>
+    public bool Move(string id, int newIndex)
+    {
+        lock (_lock)
+        {
+            var list = Load();
+            var from = list.FindIndex(r => r.Id == id);
+            if (from < 0)
+            {
+                return false;
+            }
+
+            var to = Math.Clamp(newIndex, 0, list.Count - 1);
+            if (to == from)
+            {
+                return false;
+            }
+
+            var item = list[from];
+            list.RemoveAt(from);
+            list.Insert(to, item);
+            Save(list);
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     /// <summary>The reason with <paramref name="id"/>, or null (removed, or never there).</summary>
     public RejectReason? Find(string? id)
     {

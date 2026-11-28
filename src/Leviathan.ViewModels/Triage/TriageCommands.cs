@@ -22,7 +22,7 @@ public static class TriageCommands
 
     private static readonly CommandId[] TagIds = [.. Enumerable.Range(1, 9).Select(i => new CommandId($"triageMode.tag{i}"))];
     private static readonly CommandId[] JumpIds = [.. Enumerable.Range(1, 9).Select(i => new CommandId($"triageMode.jump{i * 10}"))];
-    private static readonly CommandId[] ReasonIds = [.. Enumerable.Range(1, 9).Select(i => new CommandId($"triageMode.discardReason{i}"))];
+    private static readonly CommandId[] ReasonIds = [.. Enumerable.Range(1, 10).Select(i => new CommandId($"triageMode.discardReason{i}"))];
 
     /// <summary>Play or pause.</summary>
     public static readonly CommandId PlayPause = new("triageMode.playPause");
@@ -120,7 +120,7 @@ public static class TriageCommands
     /// <summary>The command that jumps to <paramref name="tenths"/> tenths of the file (1 to 9).</summary>
     public static CommandId JumpToTenth(int tenths) => JumpIds[tenths - 1];
 
-    /// <summary>The command that discards with the reject reason in position <paramref name="number"/> (1 to 9) of the user's list.</summary>
+    /// <summary>The command that discards with the reject reason in position <paramref name="number"/> (1 to 10; the key 0 is the tenth) of the user's list.</summary>
     public static CommandId DiscardReason(int number) => ReasonIds[number - 1];
 
     /// <summary>True when <paramref name="id"/> names a triage command (whatever the file says, so the app's own builder can leave it alone).</summary>
@@ -195,9 +195,12 @@ public static class TriageCommands
         for (var i = 1; i <= 9; i++)
         {
             Bind(JumpToTenth(i), $"Ctrl+{i}");
-            Bind(Tag(i), i.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            Bind(DiscardReason(i), $"Shift+{i}");
+            // The plain number keys pick a reject reason (the commonest decision while sorting); colour tags moved to Shift+number.
+            Bind(Tag(i), $"Shift+{i}");
+            Bind(DiscardReason(i), i.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
+
+        Bind(DiscardReason(10), "0");
 
         Bind(Start, "Home");
         Bind(End, "End");

@@ -353,3 +353,5 @@ D-E5: Git status is read by running git.exe status --porcelain=v2 -z once per re
 - The Learning bar's target is 100 kept and 100 discarded, half the bar each, so one kind alone never fills it; the accuracy report uses a naive Bayes baseline judged on the latest 20% of decisions by time, against always guessing the commoner answer. Slice 5 replaces the baseline only if it beats it.
 
 - 2026-11-27 Triage learning slice 5: logistic regression (SGD, fixed seed) replaces naive Bayes for hints only when more accurate on the latest 20% of decisions; the hint needs a full Learning bar AND accuracy > always-guess + 5 points, else nothing is shown (a wrong confident hint is worse than none). Gradient-boosted trees deferred until data shows a need.
+
+- 2026-11-28 Triage reasons (Brett): the chips wrap onto more rows instead of scrolling; right-click removes a reason at once; Ctrl+click edits it; drag reorders (RejectReasonStore.Move). The plain keys 1-9 and 0 (the tenth) discard with that reason; colour tags in triage moved to Shift+1..9 to free them (the Keyboard page can swap them back).

@@ -106,6 +106,23 @@ public sealed class RejectReasonStoreTests
     }
 
     [Fact]
+    public void Move_PutsAReasonWhereTheUserDropsIt_AndIsStillThereNextRun()
+    {
+        var disk = new MockFileSystem();
+        var store = new RejectReasonStore(disk, Path);
+        var a = store.Add("A", null);
+        store.Add("B", null);
+        var c = store.Add("C", null);
+
+        Assert.True(store.Move(c.Id, 0));
+        Assert.Equal(["C", "A", "B"], store.Reasons.Select(r => r.Title));
+        Assert.True(store.Move(c.Id, 99));
+        Assert.Equal(["A", "B", "C"], new RejectReasonStore(disk, Path).Reasons.Select(r => r.Title));
+        Assert.False(store.Move(a.Id, 0), "already first");
+        Assert.False(store.Move("nope", 0));
+    }
+
+    [Fact]
     public void Changed_IsRaised_ForEveryEdit()
     {
         var store = new RejectReasonStore(new MockFileSystem(), Path);

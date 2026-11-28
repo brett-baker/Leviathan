@@ -6,7 +6,7 @@ using Leviathan.ViewModels.Triage;
 
 namespace Leviathan.ViewModels.Tests;
 
-/// <summary>Shift+1 to Shift+9 discard with the reject reason in that position of the user's list; an empty position does nothing.</summary>
+/// <summary>The keys 1 to 9 and 0 (the tenth) discard with the reject reason in that position of the user's list; an empty position does nothing.</summary>
 public sealed class TriageReasonKeysTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
@@ -35,12 +35,13 @@ public sealed class TriageReasonKeysTests
         return (session, new TriageDispatcher(session, TriageCommands.DefaultKeyMap(), reasonAt));
     }
 
-    private static string? Reasons(int n) => n switch { 1 => "short", 2 => "seen", _ => null };
+    private static string? Reasons(int n) => n switch { 1 => "short", 2 => "seen", 10 => "tenth", _ => null };
 
     [Theory]
-    [InlineData("Shift+1", "short")]
-    [InlineData("Shift+2", "seen")]
-    public async Task ShiftDigit_DiscardsWithThatReason(string gesture, string reason)
+    [InlineData("1", "short")]
+    [InlineData("2", "seen")]
+    [InlineData("0", "tenth")]
+    public async Task Digit_DiscardsWithThatReason(string gesture, string reason)
     {
         var (session, dispatcher) = await StartAsync(Reasons);
 
@@ -52,31 +53,32 @@ public sealed class TriageReasonKeysTests
     }
 
     [Fact]
-    public async Task ShiftDigit_WithNoReasonThere_DiscardsNothing()
+    public async Task Digit_WithNoReasonThere_DiscardsNothing()
     {
         var (session, dispatcher) = await StartAsync(Reasons);
 
-        await dispatcher.HandleAsync(KeyGesture.Parse("Shift+5"));
+        await dispatcher.HandleAsync(KeyGesture.Parse("5"));
 
         Assert.Equal(TriageDecision.None, session.Items[0].Decision);
     }
 
     [Fact]
-    public async Task ShiftDigit_WithNoReasonListAtAll_DiscardsNothing()
+    public async Task Digit_WithNoReasonListAtAll_DiscardsNothing()
     {
         var (session, dispatcher) = await StartAsync(_ => null);
 
-        await dispatcher.HandleAsync(KeyGesture.Parse("Shift+1"));
+        await dispatcher.HandleAsync(KeyGesture.Parse("1"));
 
         Assert.Equal(TriageDecision.None, session.Items[0].Decision);
+        Assert.Empty(session.Items[0].Tags);
     }
 
     [Fact]
-    public async Task PlainDigits_StillToggleTags_AndPlainDiscardHasNoReason()
+    public async Task ShiftDigits_ToggleTags_AndPlainDiscardHasNoReason()
     {
         var (session, dispatcher) = await StartAsync(Reasons);
 
-        await dispatcher.HandleAsync(KeyGesture.Parse("1"));
+        await dispatcher.HandleAsync(KeyGesture.Parse("Shift+1"));
         Assert.Contains(1, session.Items[0].Tags);
         Assert.Equal(TriageDecision.None, session.Items[0].Decision);
 
@@ -86,12 +88,13 @@ public sealed class TriageReasonKeysTests
     }
 
     [Fact]
-    public void TheNineReasonCommands_AreListedWithTheirKeys()
+    public void TheTenReasonCommands_AreListedWithTheirKeys()
     {
         var rows = TriageCommands.Rows(TriageCommands.DefaultKeyMap()).Where(r => r.Command.Value.StartsWith("triageMode.discardReason", StringComparison.Ordinal)).ToList();
 
-        Assert.Equal(9, rows.Count);
-        Assert.Equal("Shift+1", rows[0].Keys);
-        Assert.Equal("Shift+9", rows[8].Keys);
+        Assert.Equal(10, rows.Count);
+        Assert.Equal("1", rows[0].Keys);
+        Assert.Equal("9", rows[8].Keys);
+        Assert.Equal("0", rows[9].Keys);
     }
 }
