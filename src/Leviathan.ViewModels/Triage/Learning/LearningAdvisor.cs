@@ -9,7 +9,8 @@ namespace Leviathan.ViewModels.Triage.Learning;
 /// <param name="RecentAccuracy">The share it got right on the user's latest decisions, 0 to 1.</param>
 /// <param name="Tested">How many latest decisions that is measured on.</param>
 /// <param name="ModelName">Which model made the guess.</param>
-public sealed record TriageHint(bool Keep, double Confidence, IReadOnlyList<string> Reasons, double RecentAccuracy, int Tested, string ModelName)
+/// <param name="Basis">What was known about the file when it was judged (name, video details, scenes), so a surprising guess can be understood.</param>
+public sealed record TriageHint(bool Keep, double Confidence, IReadOnlyList<string> Reasons, double RecentAccuracy, int Tested, string ModelName, string Basis = "")
 {
     /// <summary>The short form shown on screen, such as "Keep 69%".</summary>
     public string Label => string.Create(CultureInfo.InvariantCulture, $"{(Keep ? "Keep" : "Discard")} {Confidence:P0}");
@@ -17,7 +18,8 @@ public sealed record TriageHint(bool Keep, double Confidence, IReadOnlyList<stri
     /// <summary>The longer form for a tooltip: the reasons, and how far to trust it.</summary>
     public string Detail =>
         (Reasons.Count == 0 ? "No single thing stands out." : "Because " + string.Join(", ", Reasons) + ".")
-        + string.Create(CultureInfo.InvariantCulture, $" Right {RecentAccuracy:P0} of the time on your latest {Tested} decisions ({ModelName}). It is only a guess: the choice is yours.");
+        + string.Create(CultureInfo.InvariantCulture, $" Right {RecentAccuracy:P0} of the time on your latest {Tested} decisions ({ModelName}). It is only a guess: the choice is yours.")
+        + (Basis.Length == 0 ? string.Empty : " Judged from: " + Basis + ".");
 }
 
 /// <summary>
@@ -56,8 +58,11 @@ public sealed class LearningAdvisor(ITriageHistory history, IFileFactStore store
             .Take(3)
             .Select(c => LearningFeatures.Describe(c.Feature))
             .ToList();
-        return new TriageHint(keep, Math.Max(discard, 1 - discard), reasons, state.Report.Accuracy, state.Report.Tested, state.Name);
+        return new TriageHint(keep, Math.Max(discard, 1 - discard), reasons, state.Report.Accuracy, state.Report.Tested, state.Name, Basis(facts));
     }
+
+    private static string Basis(FileFacts facts) =>
+        "the name" + (facts.Video is null ? " (no video details)" : ", video details") + (facts.Scenes.Count > 0 ? $", {facts.Scenes.Count} scene(s) from servers" : string.Empty);
 
     /// <summary>Which model is in use and how it did on the latest decisions, in words, for Settings.</summary>
     public async Task<string> DescribeAsync(CancellationToken cancellationToken)

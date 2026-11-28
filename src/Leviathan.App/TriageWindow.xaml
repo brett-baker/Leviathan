@@ -112,7 +112,7 @@
       </Grid.ColumnDefinitions>
       <TextBlock Text="Discard because" VerticalAlignment="Center" FontSize="12" Foreground="#A8A8A8" />
       <!-- The chips wrap onto more rows when they do not fit, never a scroll bar. -->
-      <local:WrapRowsPanel x:Name="ReasonChips" Grid.Column="1" Spacing="6" AllowDrop="True" DragOver="OnChipsDragOver" Drop="OnChipsDrop" />
+      <local:WrapRowsPanel x:Name="ReasonChips" Grid.Column="1" Spacing="6" />
 
       <!-- Learning: how far the examples are from being enough to suggest Keep or Discard. -->
       <StackPanel x:Name="LearningBox" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Visibility="Collapsed">

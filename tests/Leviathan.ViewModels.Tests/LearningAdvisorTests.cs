@@ -78,6 +78,7 @@ public sealed class LearningAdvisorTests
         Assert.StartsWith("Discard ", hint.Label);
         Assert.Contains("the name has \"bts\"", hint.Reasons);
         Assert.Contains("Because", hint.Detail);
+        Assert.Contains("Judged from: the name", hint.Detail);
         Assert.True(hint.Confidence > 0.5 && hint.Confidence <= 1);
     }
 

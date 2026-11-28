@@ -1,6 +1,7 @@
 using Leviathan.ViewModels.Triage;
 using Leviathan.ViewModels.Triage.Learning;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 
 namespace Leviathan.App;
 
@@ -117,6 +118,7 @@ internal sealed partial class TriageWindow
                     }
 
                     HintText.Text = hint.Label;
+                    HintText.Foreground = HintBrush(hint);
                     Microsoft.UI.Xaml.Controls.ToolTipService.SetToolTip(HintText, hint.Detail);
                     HintText.Visibility = Visibility.Visible;
                 });
@@ -126,6 +128,15 @@ internal sealed partial class TriageWindow
                 // No hint this time: the triage goes on.
             }
         });
+    }
+
+    // Green for keep, red for discard; grey when it is a coin toss, richer the surer it is (50% to 100%).
+    private static SolidColorBrush HintBrush(TriageHint hint)
+    {
+        var sure = Math.Clamp((hint.Confidence - 0.5) / 0.5, 0, 1);
+        var (r, g, b) = hint.Keep ? ((byte)0x2E, (byte)0xE0, (byte)0x6A) : ((byte)0xFF, (byte)0x3B, (byte)0x3B);
+        byte Mix(byte from, byte to) => (byte)Math.Round(from + ((to - from) * sure));
+        return new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(0xFF, Mix(0x9A, r), Mix(0x9A, g), Mix(0x9A, b)));
     }
 
     private void ShowProgress(LearningProgress progress)

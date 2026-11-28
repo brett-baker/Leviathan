@@ -8,7 +8,7 @@ namespace Leviathan.App;
 
 /// <summary>
 /// The reject-reason chips under the video: the user's own short titles, always visible, one click to discard with that reason (or
-/// the key with the chip's number: 1 to 9, and 0 for the tenth). Right-click removes a reason, a drag reorders them, and they wrap onto more
+/// the key with the chip's number: 1 to 9, and 0 for the tenth). Right-click removes a reason, holding one and sliding reorders them, and they wrap onto more
 /// rows rather than scroll. The description a reason carries is for the learning and is never shown here. The list starts empty.
 /// </summary>
 internal sealed partial class TriageWindow
@@ -105,14 +105,18 @@ internal sealed partial class TriageWindow
             Background = ChipBackground,
             BorderBrush = ChipBorder,
             Tag = reason.Id,
-            CanDrag = true,
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(chip, $"Discard because: {reason.Title}");
-        ToolTipService.SetToolTip(chip, "Click: discard with this reason\nRight-click: remove it\nCtrl+click: edit it\nDrag: change the order");
+        ToolTipService.SetToolTip(chip, "Click: discard with this reason\nRight-click: remove it\nCtrl+click: edit it\nHold, then slide: change the order");
 
-        // Click discards; Ctrl+click edits (the description lives there); right-click removes at once; a drag puts it somewhere else in the list.
+        // Click discards; Ctrl+click edits (the description lives there); right-click removes at once; hold and slide puts it somewhere else in the list.
         chip.Click += async (_, _) =>
         {
+            if (Environment.TickCount64 < _ignoreClicksUntil)
+            {
+                return;
+            }
+
             if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
             {
                 await EditReasonAsync(reason);
@@ -129,40 +133,125 @@ internal sealed partial class TriageWindow
             await Task.Run(() => App.Host.RejectReasons.Remove(reason.Id));
             Root.Focus(FocusState.Programmatic);
         };
-        chip.DragStarting += (_, e) =>
-        {
-            _dragReason = reason.Id;
-            e.Data.SetText(reason.Title);
-            e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
-        };
-        chip.DropCompleted += (_, _) => _dragReason = null;
+        chip.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(OnChipPressed), true);
+        chip.AddHandler(UIElement.PointerMovedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(OnChipMoved), true);
+        chip.AddHandler(UIElement.PointerReleasedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(OnChipReleased), true);
+        chip.AddHandler(UIElement.PointerCaptureLostEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(OnChipCaptureLost), true);
         return chip;
     }
 
-    // The reason being dragged to a new place in the list (only this window's own chips are accepted).
-    private string? _dragReason;
+    // Reordering: press and hold a chip for a moment (it dims), slide to the place you want (that chip lights up), let go. A quick click
+    // still discards. This is done with the pointer events directly because a button in a drag-and-drop never reliably starts one.
+    private static readonly TimeSpan HoldToDrag = TimeSpan.FromMilliseconds(350);
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _holdTimer;
+    private Button? _heldChip;
+    private Microsoft.UI.Xaml.Input.Pointer? _heldPointer;
+    private Windows.Foundation.Point _pressedAt;
+    private bool _reordering;
+    private int _dropIndex = -1;
+    private long _ignoreClicksUntil;
 
-    private void OnChipsDragOver(object sender, DragEventArgs e)
+    private void OnChipPressed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (_dragReason is null)
+        var chip = (Button)sender;
+        if (!e.GetCurrentPoint(chip).Properties.IsLeftButtonPressed)
         {
             return;
         }
 
-        e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
-        e.DragUIOverride.Caption = "Move here";
+        CancelHold();
+        _heldChip = chip;
+        _heldPointer = e.Pointer;
+        _pressedAt = e.GetCurrentPoint(ReasonChips).Position;
+        _holdTimer = DispatcherQueue.CreateTimer();
+        _holdTimer.Interval = HoldToDrag;
+        _holdTimer.IsRepeating = false;
+        _holdTimer.Tick += (_, _) =>
+        {
+            if (_heldChip is { } held && _heldPointer is { } pointer && held.CapturePointer(pointer))
+            {
+                _reordering = true;
+                held.Opacity = 0.55;
+            }
+        };
+        _holdTimer.Start();
     }
 
-    // Dropped on the chip nearest the pointer: the dragged reason takes that chip's place in the list.
-    private async void OnChipsDrop(object sender, DragEventArgs e)
+    private void OnChipMoved(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (_dragReason is not { } id)
+        if (_heldChip is null)
         {
             return;
         }
 
-        e.Handled = true;
-        var point = e.GetPosition(ReasonChips);
+        var point = e.GetCurrentPoint(ReasonChips).Position;
+        if (!_reordering)
+        {
+            // Moving before the hold is up means it is a click or a scrub, not a reorder.
+            if (Math.Abs(point.X - _pressedAt.X) > 8 || Math.Abs(point.Y - _pressedAt.Y) > 8)
+            {
+                CancelHold();
+            }
+
+            return;
+        }
+
+        _dropIndex = NearestChipIndex(point);
+        foreach (var (child, index) in ReasonChips.Children.OfType<Button>().Where(b => b.Tag is string).Select((b, i) => (b, i)))
+        {
+            child.BorderThickness = new Thickness(index == _dropIndex && child != _heldChip ? 3 : 1);
+            child.BorderBrush = index == _dropIndex && child != _heldChip ? ChipText : ChipBorder;
+        }
+    }
+
+    private void OnChipReleased(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (_reordering && _heldChip?.Tag is string id && _dropIndex >= 0)
+        {
+            _ignoreClicksUntil = Environment.TickCount64 + 400; // the button would otherwise click as the finger lifts
+            var target = _dropIndex;
+            CancelHold();
+            _ = Task.Run(() => App.Host.RejectReasons.Move(id, target)).ContinueWith(
+                _ => DispatcherQueue.TryEnqueue(() => Root.Focus(FocusState.Programmatic)),
+                TaskScheduler.Default);
+            return;
+        }
+
+        if (_reordering)
+        {
+            _ignoreClicksUntil = Environment.TickCount64 + 400;
+        }
+
+        CancelHold();
+    }
+
+    private void OnChipCaptureLost(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => CancelHold();
+
+    private void CancelHold()
+    {
+        _holdTimer?.Stop();
+        _holdTimer = null;
+        if (_heldChip is { } chip)
+        {
+            chip.Opacity = 1;
+            chip.ReleasePointerCaptures();
+        }
+
+        foreach (var child in ReasonChips.Children.OfType<Button>().Where(b => b.Tag is string))
+        {
+            child.BorderThickness = new Thickness(1);
+            child.BorderBrush = ChipBorder;
+        }
+
+        _heldChip = null;
+        _heldPointer = null;
+        _reordering = false;
+        _dropIndex = -1;
+    }
+
+    // The chip nearest the pointer, counting chips in the same row as much closer than ones a row away.
+    private int NearestChipIndex(Windows.Foundation.Point point)
+    {
         var best = -1;
         var bestDistance = double.MaxValue;
         var index = 0;
@@ -171,7 +260,7 @@ internal sealed partial class TriageWindow
             var origin = child.TransformToVisual(ReasonChips).TransformPoint(new Windows.Foundation.Point(0, 0));
             var dx = origin.X + (child.ActualWidth / 2) - point.X;
             var dy = origin.Y + (child.ActualHeight / 2) - point.Y;
-            var distance = (dx * dx) + (dy * dy * 4); // a neighbour in the same row wins over one a row away
+            var distance = (dx * dx) + (dy * dy * 4);
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -181,13 +270,7 @@ internal sealed partial class TriageWindow
             index++;
         }
 
-        _dragReason = null;
-        if (best >= 0)
-        {
-            await Task.Run(() => App.Host.RejectReasons.Move(id, best));
-        }
-
-        Root.Focus(FocusState.Programmatic);
+        return best;
     }
 
     private async Task DiscardBecauseAsync(string reasonId)
