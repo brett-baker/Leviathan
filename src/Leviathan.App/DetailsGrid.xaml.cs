@@ -583,6 +583,18 @@ public sealed partial class DetailsGrid : UserControl
             return;
         }
 
+        // With files on the clipboard, a right-click on the blank part of a row (away from its name and icon) is a right-click on the folder:
+        // in a folder full of files there is otherwise no empty space to paste from.
+        if (point.IsRightButtonPressed && App.Host.FileClipboard.HasFiles && !row.HitsName(e.GetCurrentPoint(row).Position))
+        {
+            if (!KeyTranslator.IsDown(VirtualKey.Control) && !KeyTranslator.IsDown(VirtualKey.Shift))
+            {
+                _tab.Selection.Clear();
+            }
+
+            return;
+        }
+
         // A right-click on a selected row keeps the selection (it is the target of the menu); on another row it selects that row.
         if (point.IsRightButtonPressed && _tab.Selection.IsSelected(entry))
         {
