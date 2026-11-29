@@ -132,4 +132,68 @@ public sealed class JobSpeedTraceTests
 
         Assert.Equal(1000 * 1.1, ActivityStripModel.CeilingOf(slow, 1000), 3);
     }
+
+    [Fact]
+    public void Report_TheSpeedIsTheAverageOverTheWindow_NotTheLatestBurst()
+    {
+        var clock = new ManualTimeProvider();
+        var trace = new JobSpeedTrace(clock);
+        var job = Guid.NewGuid();
+
+        // 100 bytes a second for three seconds, then a burst of 400 in the last 250 ms.
+        long bytes = 0;
+        trace.Report(job, 0, 0, 10_000);
+        for (var i = 0; i < 3; i++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            bytes += 100;
+            trace.Report(job, bytes / 10_000.0, bytes, 10_000);
+        }
+
+        clock.Advance(TimeSpan.FromMilliseconds(250));
+        bytes += 400;
+        trace.Report(job, bytes / 10_000.0, bytes, 10_000);
+
+        var speed = trace.CurrentSpeed(job)!.Value;
+        Assert.InRange(speed, 200, 250); // 700 bytes over 3.25 s: far from the 1,600 a second the last burst alone would give
+    }
+
+    [Fact]
+    public void Predicted_MovesOnBetweenReports_StopsAfterTheLead_AndNeverGoesBack()
+    {
+        var clock = new ManualTimeProvider();
+        var trace = new JobSpeedTrace(clock);
+        var job = Guid.NewGuid();
+        trace.Report(job, 0, 0, 1000);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        trace.Report(job, 0.1, 100, 1000); // 100 bytes a second
+
+        clock.Advance(TimeSpan.FromMilliseconds(500));
+        var half = trace.Predicted(job, 0.1);
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var stalled = trace.Predicted(job, 0.1);
+
+        Assert.Equal(0.15, half, 3);
+        Assert.Equal(0.25, stalled, 3); // 1.5 s of lead at most: a stalled copy does not keep climbing
+        clock.Advance(TimeSpan.FromSeconds(1));
+        trace.Report(job, 0.12, 120, 1000); // the truth is behind what was shown
+        Assert.Equal(0.25, trace.Predicted(job, 0.12), 3);
+    }
+
+    [Fact]
+    public void Predicted_NeverReachesDone_BeforeTheJobIsReportedDone()
+    {
+        var clock = new ManualTimeProvider();
+        var trace = new JobSpeedTrace(clock);
+        var job = Guid.NewGuid();
+        trace.Report(job, 0.95, 950, 1000);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        trace.Report(job, 0.99, 990, 1000);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.True(trace.Predicted(job, 0.99) <= 0.999);
+        Assert.Equal(1.0, trace.Predicted(job, 1.0));
+    }
 }
+

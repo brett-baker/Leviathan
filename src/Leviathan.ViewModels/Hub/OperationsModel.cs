@@ -23,9 +23,11 @@ namespace Leviathan.ViewModels.Hub;
 /// <param name="Remaining">Time left at the current speed for a running job, when known.</param>
 /// <param name="CurrentItem">The file or folder a running job is on, as the worker named it, or null.</param>
 /// <param name="ItemsLeft">Items still to do for a running job that counts them, or null.</param>
+/// <param name="BytesDone">Bytes done so far, for the speed and the smooth bar.</param>
+/// <param name="BytesTotal">Bytes in all, or 0 when not known.</param>
 public sealed record OperationEntry(
     Guid Id, string Title, JobState State, double? Percent, string Detail, bool IsActive, bool IsFailed, int ColorIndex, bool NeedsAttention = false, string Tooltip = "",
-    int QueuePosition = -1, JobPriority Priority = JobPriority.Normal, JobPrompt? Prompt = null, DateTimeOffset? RetryAt = null, IReadOnlyList<double>? Speeds = null, JobConflicts? Conflicts = null, TimeSpan? Remaining = null, string? CurrentItem = null, int? ItemsLeft = null)
+    int QueuePosition = -1, JobPriority Priority = JobPriority.Normal, JobPrompt? Prompt = null, DateTimeOffset? RetryAt = null, IReadOnlyList<double>? Speeds = null, JobConflicts? Conflicts = null, TimeSpan? Remaining = null, string? CurrentItem = null, int? ItemsLeft = null, long BytesDone = 0, long BytesTotal = 0)
 {
     /// <summary>The job is stopped on name clashes it asks about once for the whole job (spec §12.4).</summary>
     public bool HasConflicts => Conflicts is not null;
@@ -423,7 +425,9 @@ public sealed class OperationsModel(TimeProvider? time = null)
             job.Conflicts,
             job.State == JobState.Running ? job.Remaining : null,
             job.State == JobState.Running ? job.CurrentItem : null,
-            job.State == JobState.Running && job.ItemsTotal > 0 ? Math.Max(0, job.ItemsTotal - job.ItemsDone) : null);
+            job.State == JobState.Running && job.ItemsTotal > 0 ? Math.Max(0, job.ItemsTotal - job.ItemsDone) : null,
+            job.BytesDone,
+            job.BytesTotal);
     }
 
     /// <summary>"Waiting for \\nas, retrying in 8 s" (spec §12.2): the reason the job gave, then the seconds left until it tries again.</summary>

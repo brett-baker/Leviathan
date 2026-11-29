@@ -348,7 +348,9 @@ public sealed partial class MainWindow
                 // Operations list, prompts) at most four times a second, and at once when the number of jobs changes.
                 _stripModel!.Sample();
                 var (cards, more) = _stripModel.Cards();
-                Strip.Update(_stripModel.Lines, cards, more);
+                var lines = _stripModel.Lines;
+                Strip.Update(lines, cards, more);
+                KeepStripMoving(lines.Count > 0);
                 var operations = App.Host.Operations;
                 var signature = HashCode.Combine(operations.Entries.Count, operations.ActiveCount, operations.UnseenFailures, operations.OpenPrompts.Count);
                 if (Environment.TickCount64 - _slowPassAt < SlowPassMs && signature == _slowPassSignature)
@@ -369,6 +371,40 @@ public sealed partial class MainWindow
 
                 SlowOperationsPass();
             });
+        }
+    }
+
+    // Between the worker's reports the bar and the graph edge go on at the average speed (the model predicts, see JobSpeedTrace), so the
+    // strip is redrawn about 30 times a second while any job runs, and not at all when none does.
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _stripTimer;
+
+    private void KeepStripMoving(bool running)
+    {
+        if (!running)
+        {
+            _stripTimer?.Stop();
+            return;
+        }
+
+        if (_stripTimer is null)
+        {
+            _stripTimer = DispatcherQueue.CreateTimer();
+            _stripTimer.Interval = TimeSpan.FromMilliseconds(33);
+            _stripTimer.Tick += (_, _) =>
+            {
+                var (cards, more) = _stripModel!.Cards();
+                var lines = _stripModel.Lines;
+                Strip.Update(lines, cards, more);
+                if (lines.Count == 0)
+                {
+                    _stripTimer!.Stop();
+                }
+            };
+        }
+
+        if (!_stripTimer.IsRunning)
+        {
+            _stripTimer.Start();
         }
     }
 

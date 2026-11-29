@@ -78,7 +78,14 @@ public sealed class ActivityStripModel
         var shown = Shown().ToList();
         foreach (var entry in shown.Where(e => e.State == JobState.Running && e.Percent is not null))
         {
-            _trace.Record(entry.Id, entry.Percent!.Value / 100.0, entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0);
+            if (entry.BytesTotal > 0)
+            {
+                _trace.Report(entry.Id, entry.Percent!.Value / 100.0, entry.BytesDone, entry.BytesTotal);
+            }
+            else
+            {
+                _trace.Record(entry.Id, entry.Percent!.Value / 100.0, entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0);
+            }
         }
 
         _trace.Keep(shown.Select(e => e.Id));
@@ -98,13 +105,18 @@ public sealed class ActivityStripModel
     private StripCard Card(OperationEntry entry)
     {
         var trace = _trace.Points(entry.Id).ToList();
-        var speed = entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0;
+        var speed = _trace.CurrentSpeed(entry.Id) ?? (entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0);
 
-        // The samples come about once a second; the live end of the graph follows every progress update, so its right edge moves smoothly.
+        // The samples come about four times a second; the live end of the graph and the percent follow the predicted position, which
+        // moves on between reports at the average speed (and never goes back), so they move smoothly.
         var fraction = Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1);
-        if (entry.State == JobState.Running && entry.Percent is not null && (trace.Count == 0 || fraction > trace[^1].X))
+        if (entry.State == JobState.Running && entry.Percent is not null)
         {
-            trace.Add((fraction, speed));
+            fraction = _trace.Predicted(entry.Id, fraction);
+            if (trace.Count == 0 || fraction > trace[^1].X)
+            {
+                trace.Add((fraction, speed));
+            }
         }
 
         var stats = new List<string>();
@@ -113,9 +125,9 @@ public sealed class ActivityStripModel
             stats.Add(left == 1 ? "1 item left" : $"{left:N0} items left");
         }
 
-        if (entry.Percent is { } p)
+        if (entry.Percent is not null)
         {
-            stats.Add($"{p:0}%");
+            stats.Add($"{fraction * 100:0}%");
         }
 
         if (entry.Remaining is { } time)
@@ -130,7 +142,7 @@ public sealed class ActivityStripModel
             string.IsNullOrEmpty(entry.CurrentItem) || entry.State != JobState.Running ? entry.Detail : FileNameOf(entry.CurrentItem),
             string.Join("  \u00B7  ", stats),
             speed > 0 ? DisplayFormat.Size((long)speed) + "/s" : string.Empty,
-            Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1),
+            fraction,
             entry.CanCancel,
             StyleOf(entry),
             entry.NeedsAttention,
@@ -171,10 +183,10 @@ public sealed class ActivityStripModel
         }
     }
 
-    private static StripLine Single(OperationEntry entry) => new(
+    private StripLine Single(OperationEntry entry) => new(
         entry.Id,
         entry.ColorIndex,
-        Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1),
+        entry.State == JobState.Running && entry.Percent is { } percent ? _trace.Predicted(entry.Id, Math.Clamp(percent / 100.0, 0, 1)) : Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1),
         StyleOf(entry),
         entry.NeedsAttention,
         entry.Tooltip,
