@@ -36,6 +36,9 @@ public sealed partial class ActivityStrip : UserControl
     private readonly Dictionary<Guid, CardView> _cards = [];
     private bool _expanded;
     private long _cardsDrawnAt;
+
+    // Was 250 ms; about 30 redraws a second makes the graph edge and the percent move smoothly.
+    private const long CardRedrawMs = 30;
     private TextBlock? _more;
 
     /// <summary>The expanded form: a card with a speed graph for each of the first jobs. It ends by itself when no job is left.</summary>
@@ -70,7 +73,7 @@ public sealed partial class ActivityStrip : UserControl
 
     private void OnOperationsClick(object sender, RoutedEventArgs e) => OperationsRequested?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Draws these lines, and when expanded the cards (at most about four times a second: a graph of hundreds of points does not need more).</summary>
+    /// <summary>Draws these lines, and when expanded the cards (at most about 30 times a second).</summary>
     public void Update(IReadOnlyList<StripLine> lines, IReadOnlyList<StripCard> cards, int more)
     {
         ArgumentNullException.ThrowIfNull(cards);
@@ -88,7 +91,7 @@ public sealed partial class ActivityStrip : UserControl
 
         var now = Environment.TickCount64;
         var sameJobs = cards.Count == _cards.Count && cards.All(c => _cards.ContainsKey(c.JobId));
-        if (sameJobs && now - _cardsDrawnAt < 250)
+        if (sameJobs && now - _cardsDrawnAt < CardRedrawMs)
         {
             return;
         }

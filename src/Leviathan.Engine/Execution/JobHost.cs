@@ -16,7 +16,8 @@ namespace Leviathan.Engine.Execution;
 /// </summary>
 public sealed class JobHost : IAsyncDisposable
 {
-    private static readonly TimeSpan ProgressThrottle = TimeSpan.FromMilliseconds(250);
+    // Ten times a second was 250 ms; 25 ms (forty a second) makes the progress bars and the strip graph move smoothly. The UI side spends only a cheap pass per update.
+    private static readonly TimeSpan ProgressThrottle = TimeSpan.FromMilliseconds(25);
     private static readonly TimeSpan FinishedRetention = TimeSpan.FromDays(7);
 
     private readonly JobScheduler _scheduler;

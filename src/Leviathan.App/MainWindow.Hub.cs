@@ -343,20 +343,55 @@ public sealed partial class MainWindow
             OnUi(() =>
             {
                 Interlocked.Exchange(ref _operationsDirty, 0);
-                UpdateOperationsPart();
+
+                // Progress now arrives about 40 times a second: the strip (cheap) follows every update, the rest (status bar chip,
+                // Operations list, prompts) at most four times a second, and at once when the number of jobs changes.
                 _stripModel!.Sample();
                 var (cards, more) = _stripModel.Cards();
                 Strip.Update(_stripModel.Lines, cards, more);
-                _hubPanel?.RefreshOperations();
-                var hub = _viewModel.Hub;
-                if (hub.IsOpen && hub.Tab == HubTab.Operations && App.Host.Operations.UnseenFailures > 0)
+                var operations = App.Host.Operations;
+                var signature = HashCode.Combine(operations.Entries.Count, operations.ActiveCount, operations.UnseenFailures, operations.OpenPrompts.Count);
+                if (Environment.TickCount64 - _slowPassAt < SlowPassMs && signature == _slowPassSignature)
                 {
-                    App.Host.Operations.MarkFailuresSeen();
+                    // Not yet: one last pass is always made once the updates stop, so the final state is never left out.
+                    if (_slowPassTimer is null)
+                    {
+                        _slowPassTimer = DispatcherQueue.CreateTimer();
+                        _slowPassTimer.Interval = TimeSpan.FromMilliseconds(SlowPassMs + 10);
+                        _slowPassTimer.IsRepeating = false;
+                        _slowPassTimer.Tick += (_, _) => SlowOperationsPass();
+                    }
+
+                    _slowPassTimer.Stop();
+                    _slowPassTimer.Start();
+                    return;
                 }
 
-                ShowNewPrompts(hub);
+                SlowOperationsPass();
             });
         }
+    }
+
+    private const long SlowPassMs = 250;
+    private long _slowPassAt;
+    private int _slowPassSignature;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _slowPassTimer;
+
+    // The parts of an operations update that are not the strip: the status bar chip, the Operations list, the failure badge and new questions.
+    private void SlowOperationsPass()
+    {
+        var operations = App.Host.Operations;
+        _slowPassAt = Environment.TickCount64;
+        _slowPassSignature = HashCode.Combine(operations.Entries.Count, operations.ActiveCount, operations.UnseenFailures, operations.OpenPrompts.Count);
+        UpdateOperationsPart();
+        _hubPanel?.RefreshOperations();
+        var hub = _viewModel.Hub;
+        if (hub.IsOpen && hub.Tab == HubTab.Operations && operations.UnseenFailures > 0)
+        {
+            operations.MarkFailuresSeen();
+        }
+
+        ShowNewPrompts(hub);
     }
 
     private readonly HashSet<Guid> _promptsShown = [];

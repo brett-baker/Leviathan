@@ -97,8 +97,16 @@ public sealed class ActivityStripModel
 
     private StripCard Card(OperationEntry entry)
     {
-        var trace = _trace.Points(entry.Id);
+        var trace = _trace.Points(entry.Id).ToList();
         var speed = entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0;
+
+        // The samples come about once a second; the live end of the graph follows every progress update, so its right edge moves smoothly.
+        var fraction = Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1);
+        if (entry.State == JobState.Running && entry.Percent is not null && (trace.Count == 0 || fraction > trace[^1].X))
+        {
+            trace.Add((fraction, speed));
+        }
+
         var stats = new List<string>();
         if (entry.ItemsLeft is { } left and > 0)
         {
