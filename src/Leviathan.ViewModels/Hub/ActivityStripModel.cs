@@ -1,4 +1,5 @@
 using Leviathan.Contracts;
+using Leviathan.ViewModels.Folders;
 
 namespace Leviathan.ViewModels.Hub;
 
@@ -28,6 +29,22 @@ public enum StripLineStyle
 /// <param name="MergedCount">For the merged line, how many jobs it stands for; otherwise 0.</param>
 public sealed record StripLine(Guid? JobId, int ColorIndex, double Fraction, StripLineStyle Style, bool RedTip, string Tooltip, int MergedCount);
 
+/// <summary>One job in the expanded activity strip (spec §12.6): its words, how far it is, and its speed along the whole bar.</summary>
+/// <param name="JobId">The job.</param>
+/// <param name="ColorIndex">The job's colour (0 to 7).</param>
+/// <param name="Title">What it is doing, e.g. "Copying 12 items to import".</param>
+/// <param name="Detail">Bytes and items done; for a job that waits or is paused, why.</param>
+/// <param name="Progress">"38%", or empty while the total is not known.</param>
+/// <param name="Speed">The current speed, e.g. "52.6 MB/s", or empty.</param>
+/// <param name="Eta">"3 min left", or empty.</param>
+/// <param name="Fraction">How far along, 0 to 1 (0 when not known).</param>
+/// <param name="CanCancel">The job can be cancelled.</param>
+/// <param name="Style">Running, paused, waiting or counting.</param>
+/// <param name="NeedsAttention">The job has a question or a failure to look at.</param>
+/// <param name="Trace">Speed samples: position along the bar (0 to 1) and bytes a second.</param>
+/// <param name="Ceiling">The speed that reaches the top of the graph (the fastest sample, never 0).</param>
+public sealed record StripCard(Guid JobId, int ColorIndex, string Title, string Detail, string Progress, string Speed, string Eta, double Fraction, bool CanCancel, StripLineStyle Style, bool NeedsAttention, IReadOnlyList<(double X, double Speed)> Trace, double Ceiling);
+
 /// <summary>
 /// What the activity strip under the address bar draws (spec §12.6): one thin line per running job, at most
 /// <see cref="MaxLines"/>; when there are more jobs the last slot becomes one combined line with a "+N" badge. Paused, waiting and
@@ -40,13 +57,60 @@ public sealed class ActivityStripModel
     /// <summary>How many lines stack before the rest merge into the last one.</summary>
     public const int MaxLines = 4;
 
+    /// <summary>How many jobs the expanded strip shows with a graph each; the rest are in the Operations tab.</summary>
+    public const int MaxCards = 2;
+
     private readonly OperationsModel _operations;
+    private readonly JobSpeedTrace _trace;
 
     /// <summary>Creates the model over the operations list.</summary>
-    public ActivityStripModel(OperationsModel operations)
+    public ActivityStripModel(OperationsModel operations, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(operations);
         _operations = operations;
+        _trace = new JobSpeedTrace(time);
+    }
+
+    private IEnumerable<OperationEntry> Shown() => _operations.Entries.Where(e => e.State != JobState.Queued && (e.IsActive || e.NeedsAttention));
+
+    /// <summary>Takes a speed sample of every running job (about once a second is kept) and forgets finished jobs. Call it when the operations change.</summary>
+    public void Sample()
+    {
+        var shown = Shown().ToList();
+        foreach (var entry in shown.Where(e => e.State == JobState.Running && e.Percent is not null))
+        {
+            _trace.Record(entry.Id, entry.Percent!.Value / 100.0, entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0);
+        }
+
+        _trace.Keep(shown.Select(e => e.Id));
+    }
+
+    /// <summary>The jobs of the expanded strip (at most <see cref="MaxCards"/>) and how many more there are.</summary>
+    public (IReadOnlyList<StripCard> Cards, int More) Cards()
+    {
+        var shown = Shown().ToList();
+        var cards = shown.Take(MaxCards).Select(Card).ToList();
+        return (cards, Math.Max(0, shown.Count - MaxCards));
+    }
+
+    private StripCard Card(OperationEntry entry)
+    {
+        var trace = _trace.Points(entry.Id);
+        var speed = entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0;
+        return new StripCard(
+            entry.Id,
+            entry.ColorIndex,
+            entry.Title,
+            entry.Detail,
+            entry.Percent is { } p ? $"{p:0}%" : string.Empty,
+            speed > 0 ? DisplayFormat.Size((long)speed) + "/s" : string.Empty,
+            entry.Remaining is { } left ? OperationsModel.Remaining(left) : string.Empty,
+            Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1),
+            entry.CanCancel,
+            StyleOf(entry),
+            entry.NeedsAttention,
+            trace,
+            Math.Max(1, trace.Count == 0 ? speed : Math.Max(trace.Max(t => t.Speed), speed)));
     }
 
     /// <summary>The lines as they are now, top to bottom.</summary>
@@ -54,7 +118,7 @@ public sealed class ActivityStripModel
     {
         get
         {
-            var shown = _operations.Entries.Where(e => e.State != JobState.Queued && (e.IsActive || e.NeedsAttention)).ToList();
+            var shown = Shown().ToList();
             if (shown.Count <= MaxLines)
             {
                 return [.. shown.Select(Single)];

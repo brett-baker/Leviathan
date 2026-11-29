@@ -1,6 +1,7 @@
 using Leviathan.ViewModels.Hub;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -27,8 +28,103 @@ public sealed partial class ActivityStrip : UserControl
     /// <summary>Raised when a line (or the strip) is clicked; the id is the job of a single line, or null for the merged line.</summary>
     public event EventHandler<Guid?>? JobRequested;
 
-    /// <summary>Draws these lines.</summary>
-    public void Update(IReadOnlyList<StripLine> lines)
+    /// <summary>Raised when the cancel cross of a job is clicked.</summary>
+    public event EventHandler<Guid>? CancelRequested;
+
+    /// <summary>Raised when the Operations icon is clicked.</summary>
+    public event EventHandler? OperationsRequested;
+
+    private readonly Dictionary<Guid, CardView> _cards = [];
+    private bool _expanded;
+    private long _cardsDrawnAt;
+    private TextBlock? _more;
+
+    /// <summary>The expanded form: a card with a speed graph for each of the first jobs. It ends by itself when no job is left.</summary>
+    public bool IsExpanded
+    {
+        get => _expanded;
+        set
+        {
+            if (_expanded == value)
+            {
+                return;
+            }
+
+            _expanded = value;
+            Expanded.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            Lines.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+            _cardsDrawnAt = 0;
+        }
+    }
+
+    private void OnCollapseClick(object sender, RoutedEventArgs e) => IsExpanded = false;
+
+    private void OnOperationsClick(object sender, RoutedEventArgs e) => OperationsRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Draws these lines, and when expanded the cards (at most about four times a second: a graph of hundreds of points does not need more).</summary>
+    public void Update(IReadOnlyList<StripLine> lines, IReadOnlyList<StripCard> cards, int more)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        UpdateLines(lines);
+        if (lines.Count == 0)
+        {
+            IsExpanded = false;
+        }
+
+        if (!_expanded)
+        {
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        var sameJobs = cards.Count == _cards.Count && cards.All(c => _cards.ContainsKey(c.JobId));
+        if (sameJobs && now - _cardsDrawnAt < 250)
+        {
+            return;
+        }
+
+        _cardsDrawnAt = now;
+        foreach (var gone in _cards.Keys.Where(id => cards.All(c => c.JobId != id)).ToList())
+        {
+            Cards.Children.Remove(_cards[gone]);
+            _cards.Remove(gone);
+        }
+
+        for (var i = 0; i < cards.Count; i++)
+        {
+            var card = cards[i];
+            if (!_cards.TryGetValue(card.JobId, out var view))
+            {
+                view = new CardView();
+                view.CancelRequested += (_, id) => CancelRequested?.Invoke(this, id);
+                _cards[card.JobId] = view;
+                Cards.Children.Insert(Math.Min(Cards.Children.Count, i), view);
+            }
+
+            view.Show(card);
+        }
+
+        if (more > 0)
+        {
+            if (_more is null)
+            {
+                _more = new TextBlock { FontSize = 12, Opacity = 0.7, Margin = new Thickness(2, 0, 0, 2), Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
+                _more.Tapped += (_, _) => OperationsRequested?.Invoke(this, EventArgs.Empty);
+            }
+
+            _more.Text = more == 1 ? "+1 more job" : $"+{more} more jobs";
+            if (!Cards.Children.Contains(_more))
+            {
+                Cards.Children.Add(_more);
+            }
+        }
+        else if (_more is not null)
+        {
+            Cards.Children.Remove(_more);
+        }
+    }
+
+    private void UpdateLines(IReadOnlyList<StripLine> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
         while (_views.Count > lines.Count)
@@ -50,6 +146,115 @@ public sealed partial class ActivityStrip : UserControl
         for (var i = 0; i < lines.Count; i++)
         {
             _views[i].Show(lines[i]);
+        }
+    }
+
+    /// <summary>One job in the expanded strip: what it does, how far, and its speed along the whole bar, filled in as the job goes.</summary>
+    private sealed class CardView : Grid
+    {
+        private const double GraphHeight = 30;
+        private readonly TextBlock _title = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Run _name = new() { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        private readonly Run _detail = new();
+        private readonly TextBlock _progress = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Button _cancel = new() { Width = 22, Height = 22, Padding = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = new FontIcon { Glyph = "\uE711", FontSize = 11 } };
+        private readonly Grid _graph = new() { Height = GraphHeight, CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
+        private readonly Border _track = new();
+        private readonly Polygon _area = new();
+        private readonly Polyline _line = new() { StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round };
+        private readonly Rectangle _now = new() { Height = 1, VerticalAlignment = VerticalAlignment.Top, Opacity = 0.55, Fill = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"] };
+        private readonly TextBlock _speed = new() { FontSize = 11, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 6, 0) };
+        private StripCard? _card;
+        private Guid _id;
+
+        public CardView()
+        {
+            RowSpacing = 2;
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var header = new Grid { ColumnSpacing = 8 };
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _title.Inlines.Add(_name);
+            _title.Inlines.Add(_detail);
+            _detail.Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+            SetColumn(_progress, 1);
+            SetColumn(_cancel, 2);
+            header.Children.Add(_title);
+            header.Children.Add(_progress);
+            header.Children.Add(_cancel);
+            ToolTipService.SetToolTip(_cancel, "Cancel");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_cancel, "Cancel this job");
+            _cancel.Click += (_, _) => CancelRequested?.Invoke(this, _id);
+
+            _graph.Children.Add(_track);
+            _graph.Children.Add(_area);
+            _graph.Children.Add(_line);
+            _graph.Children.Add(_now);
+            _graph.Children.Add(_speed);
+            SetRow(_graph, 1);
+            Children.Add(header);
+            Children.Add(_graph);
+            _graph.SizeChanged += (_, _) => Draw();
+        }
+
+        public event EventHandler<Guid>? CancelRequested;
+
+        public void Show(StripCard card)
+        {
+            _card = card;
+            _id = card.JobId;
+            var argb = JobPalette.Argb(card.ColorIndex);
+            var color = Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
+            _name.Text = card.Title;
+            _detail.Text = card.Detail.Length == 0 ? string.Empty : "  " + card.Detail;
+            _progress.Text = string.Join("  \u00B7  ", new[] { card.Progress, card.Eta }.Where(t => t.Length > 0));
+            _speed.Text = card.Speed.Length == 0 ? string.Empty : "Speed: " + card.Speed;
+            _cancel.Visibility = card.CanCancel ? Visibility.Visible : Visibility.Collapsed;
+            _track.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, color.R, color.G, color.B));
+            _area.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(0x99, color.R, color.G, color.B));
+            _line.Stroke = new SolidColorBrush(color);
+            _graph.Opacity = card.Style == StripLineStyle.Dashed ? 0.5 : 1;
+            Draw();
+        }
+
+        // The graph runs along the bar: a sample sits as far right as the job had got when it was taken, so the filled part ends where
+        // the progress is. A job that does not know its size yet (nothing to measure against) spreads its samples over the width instead.
+        private void Draw()
+        {
+            var width = _graph.ActualWidth;
+            if (_card is not { } card || width <= 0)
+            {
+                return;
+            }
+
+            var trace = card.Trace;
+            var spread = trace.Count > 1 && trace[^1].X < 0.01;
+            double X(int i) => spread ? width * i / (trace.Count - 1) : width * trace[i].X;
+            double Y(double speed) => GraphHeight - ((GraphHeight - 4) * Math.Clamp(speed / card.Ceiling, 0, 1));
+
+            var line = new PointCollection();
+            var area = new PointCollection();
+            if (trace.Count > 0)
+            {
+                area.Add(new Point(0, GraphHeight));
+                area.Add(new Point(0, Y(trace[0].Speed)));
+                for (var i = 0; i < trace.Count; i++)
+                {
+                    var point = new Point(X(i), Y(trace[i].Speed));
+                    line.Add(point);
+                    area.Add(point);
+                }
+
+                area.Add(new Point(X(trace.Count - 1), GraphHeight));
+            }
+
+            _line.Points = line;
+            _area.Points = area;
+            var nowY = card.Speed.Length == 0 ? GraphHeight : Y(trace.Count > 0 ? trace[^1].Speed : 0);
+            _now.Margin = new Thickness(0, nowY, 0, 0);
+            _now.Visibility = card.Speed.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 

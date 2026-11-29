@@ -6,10 +6,10 @@ namespace Leviathan.ViewModels.Tests;
 public sealed class ActivityStripModelTests
 {
     private static JobSnapshot Job(
-        JobState state, int color = 0, long done = 0, long total = -1, string title = "Copy", string? error = null, Guid? id = null) => new()
+        JobState state, int color = 0, long done = 0, long total = -1, string title = "Copy", string? error = null, Guid? id = null, JobKind kind = JobKind.Copy) => new()
     {
         Id = id ?? Guid.NewGuid(),
-        Kind = JobKind.Copy,
+        Kind = kind,
         Lane = JobLane.Operations,
         Title = title,
         State = state,
@@ -36,13 +36,13 @@ public sealed class ActivityStripModelTests
         Assert.Empty(Make().Strip.Lines);
 
     [Fact]
-    public void Lines_ARunningJob_FillsInProportion_InItsOwnColour()
+    public void Lines_ARunningJob_FillsInProportion_InTheColourOfItsKind()
     {
         var (_, strip) = Make(Job(JobState.Running, color: 3, done: 25, total: 100));
 
         var line = Assert.Single(strip.Lines);
 
-        Assert.Equal(3, line.ColorIndex);
+        Assert.Equal(JobPalette.KindIndex(JobKind.Copy), line.ColorIndex);
         Assert.Equal(0.25, line.Fraction, 3);
         Assert.Equal(StripLineStyle.Solid, line.Style);
         Assert.False(line.RedTip);
@@ -55,11 +55,11 @@ public sealed class ActivityStripModelTests
     [Fact]
     public void Lines_PausedIsDashed_AndWaitingForAShareIsPulsing()
     {
-        var (_, strip) = Make(Job(JobState.Paused, color: 0, done: 5, total: 10), Job(JobState.Waiting, color: 1, done: 5, total: 10));
+        var (_, strip) = Make(Job(JobState.Paused, kind: JobKind.Copy, done: 5, total: 10), Job(JobState.Waiting, kind: JobKind.Move, done: 5, total: 10));
 
         Assert.Equal([StripLineStyle.Dashed, StripLineStyle.Pulse], strip.Lines.Select(l => l.Style).OrderBy(s => s));
-        Assert.Equal(StripLineStyle.Dashed, strip.Lines.Single(l => l.ColorIndex == 0).Style);
-        Assert.Equal(StripLineStyle.Pulse, strip.Lines.Single(l => l.ColorIndex == 1).Style);
+        Assert.Equal(StripLineStyle.Dashed, strip.Lines.Single(l => l.ColorIndex == JobPalette.KindIndex(JobKind.Copy)).Style);
+        Assert.Equal(StripLineStyle.Pulse, strip.Lines.Single(l => l.ColorIndex == JobPalette.KindIndex(JobKind.Move)).Style);
     }
 
     [Fact]
@@ -219,5 +219,15 @@ public sealed class ActivityStripModelTests
         public bool Equals(double x, double y) => Math.Abs(x - y) < 0.01;
 
         public int GetHashCode(double obj) => 0;
+    }
+
+    [Fact]
+    public void KindColours_CopyIsGreen_MoveBlue_DeleteRed()
+    {
+        Assert.Equal(0xFF107C10u, JobPalette.Argb(JobPalette.KindIndex(JobKind.Copy)));
+        Assert.Equal(0xFF0067C0u, JobPalette.Argb(JobPalette.KindIndex(JobKind.Move)));
+        Assert.Equal(0xFFC42B1Cu, JobPalette.Argb(JobPalette.KindIndex(JobKind.Delete)));
+        Assert.Equal(JobPalette.KindIndex(JobKind.Delete), JobPalette.KindIndex(JobKind.Purge));
+        Assert.Equal(JobPalette.KindIndex(JobKind.Move), JobPalette.KindIndex(JobKind.Restore));
     }
 }

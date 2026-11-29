@@ -4,5 +4,23 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     MinHeight="3">
   <!-- The lines sit at the bottom, against the address bar. The strip is as tall as its lines (at least one line, so the first job moves nothing); a second and third job each add 3 px. The lines are built in code (ActivityStrip.xaml.cs): their number and look change with the jobs. -->
-  <StackPanel x:Name="Lines" Spacing="1" Background="Transparent" VerticalAlignment="Bottom" />
+  <Grid>
+    <StackPanel x:Name="Lines" Spacing="1" Background="Transparent" VerticalAlignment="Bottom" />
+    <!-- Expanded (a click on the lines): one card per job with its words and its speed along the whole bar; built in code. Icons only: collapse, and the Operations tab. -->
+    <Grid x:Name="Expanded" Visibility="Collapsed" ColumnSpacing="6" Margin="0,2,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel x:Name="Cards" Spacing="4" />
+      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Top">
+        <Button x:Name="CollapseButton" Width="28" Height="28" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Collapse" AutomationProperties.Name="Collapse the activity strip" Click="OnCollapseClick">
+          <FontIcon Glyph="&#xE70E;" FontSize="12" />
+        </Button>
+        <Button x:Name="OperationsButton" Width="28" Height="28" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Open the Operations list (Ctrl+Shift+O)" AutomationProperties.Name="Open the Operations list" Click="OnOperationsClick">
+          <FontIcon Glyph="&#xE8FD;" FontSize="12" />
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Grid>
 </UserControl>

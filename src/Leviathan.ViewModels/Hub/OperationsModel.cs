@@ -11,7 +11,7 @@ namespace Leviathan.ViewModels.Hub;
 /// <param name="Detail">One line under the title: progress, why it waits, or why it failed.</param>
 /// <param name="IsActive">True while the job is not finished.</param>
 /// <param name="IsFailed">True for a job that failed.</param>
-/// <param name="ColorIndex">The job's colour in the strip under the address bar (0 to 7), or -1.</param>
+/// <param name="ColorIndex">The colour of the kind of operation (<see cref="JobPalette.KindIndex"/>): green copy, blue move, red delete and so on.</param>
 /// <param name="NeedsAttention">True while the job has failed items nobody has looked at yet: the red tip of its strip line (spec §12.6).</param>
 /// <param name="Tooltip">The strip line's tooltip: name, percent, bytes, speed and time left.</param>
 /// <param name="QueuePosition">Place in the queue (0 = next), or -1 when the job is not queued.</param>
@@ -20,9 +20,10 @@ namespace Leviathan.ViewModels.Hub;
 /// <param name="RetryAt">When a job that waits for a share tries again, or null.</param>
 /// <param name="Speeds">Speed samples of a running job, one per second, for its sparkline; null otherwise.</param>
 /// <param name="Conflicts">The name clashes the job waits for an answer on, or null.</param>
+/// <param name="Remaining">Time left at the current speed for a running job, when known.</param>
 public sealed record OperationEntry(
     Guid Id, string Title, JobState State, double? Percent, string Detail, bool IsActive, bool IsFailed, int ColorIndex, bool NeedsAttention = false, string Tooltip = "",
-    int QueuePosition = -1, JobPriority Priority = JobPriority.Normal, JobPrompt? Prompt = null, DateTimeOffset? RetryAt = null, IReadOnlyList<double>? Speeds = null, JobConflicts? Conflicts = null)
+    int QueuePosition = -1, JobPriority Priority = JobPriority.Normal, JobPrompt? Prompt = null, DateTimeOffset? RetryAt = null, IReadOnlyList<double>? Speeds = null, JobConflicts? Conflicts = null, TimeSpan? Remaining = null)
 {
     /// <summary>The job is stopped on name clashes it asks about once for the whole job (spec §12.4).</summary>
     public bool HasConflicts => Conflicts is not null;
@@ -409,7 +410,7 @@ public sealed class OperationsModel(TimeProvider? time = null)
             DetailOf(job, now),
             IsActive(job.State),
             job.State == JobState.Failed,
-            job.ColorIndex,
+            JobPalette.KindIndex(job.Kind),
             needsAttention,
             TooltipOf(job, percent),
             job.QueuePosition,
@@ -417,7 +418,8 @@ public sealed class OperationsModel(TimeProvider? time = null)
             job.Prompt,
             job.State == JobState.Waiting ? job.RetryAt : null,
             job.State == JobState.Running ? job.SpeedHistory : null,
-            job.Conflicts);
+            job.Conflicts,
+            job.State == JobState.Running ? job.Remaining : null);
     }
 
     /// <summary>"Waiting for \\nas, retrying in 8 s" (spec §12.2): the reason the job gave, then the seconds left until it tries again.</summary>

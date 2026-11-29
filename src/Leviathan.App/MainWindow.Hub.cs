@@ -54,9 +54,12 @@ public sealed partial class MainWindow
         // The strip runs from where the address bar starts to where it ends (not edge to edge).
         Address.SizeChanged += (_, _) => AlignStrip();
         Root.SizeChanged += (_, _) => AlignStrip();
-        Strip.JobRequested += (_, _) =>
+        // A click on the lines expands the strip into a card per job (speed along the whole bar, a cancel cross); the icon there opens the Operations panel.
+        Strip.JobRequested += (_, _) => Strip.IsExpanded = true;
+        Strip.CancelRequested += async (_, id) => await App.Host.Transfers.CancelAsync(id);
+        Strip.OperationsRequested += (_, _) =>
         {
-            // A click opens the Operations panel; when it is already showing, it stays open.
+            // When the panel is already showing, it stays open.
             if (!(_viewModel.Hub.IsOpen && _viewModel.Hub.Tab == HubTab.Operations))
             {
                 Run(CommandIds.HubToggle, parameter: HubTab.Operations);
@@ -348,7 +351,9 @@ public sealed partial class MainWindow
             {
                 Interlocked.Exchange(ref _operationsDirty, 0);
                 UpdateOperationsPart();
-                Strip.Update(_stripModel!.Lines);
+                _stripModel!.Sample();
+                var (cards, more) = _stripModel.Cards();
+                Strip.Update(_stripModel.Lines, cards, more);
                 _hubPanel?.RefreshOperations();
                 var hub = _viewModel.Hub;
                 if (hub.IsOpen && hub.Tab == HubTab.Operations && App.Host.Operations.UnseenFailures > 0)
