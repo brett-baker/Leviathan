@@ -50,8 +50,16 @@ public sealed partial class MainWindow
         public bool Invoked { get; set; }
     }
 
+    // A right-click in the other pane of a split tab is also a click on that pane: it takes the focus first, so the menu (and what Paste,
+    // Copy and the rest act on) is that pane's, and one right-click is enough.
     private void OnRowContextRequested(object? sender, RowContextRequest request)
     {
+        if (_viewModel.Tabs.Selected is { IsSplit: true } split)
+        {
+            OnPaneFocused(IsInside(request.Target, Pane2) ? 1 : 0);
+            BindTab(split.Focused);
+        }
+
         if (_bound is not { } tab)
         {
             return;
@@ -116,6 +124,19 @@ public sealed partial class MainWindow
         {
             _ = LoadShellItemsAsync(section, shellRequest!);
         }
+    }
+
+    private static bool IsInside(DependencyObject element, DependencyObject container)
+    {
+        for (var node = element; node is not null; node = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, container))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // "Tag" (spec §11.1): the colour tags of the user's catalog with their number keys, so the keys can be found; each one toggles the tag
