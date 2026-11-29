@@ -159,68 +159,81 @@ public sealed partial class ActivityStrip : UserControl
         }
     }
 
-    /// <summary>One job in the expanded strip: what it does, how far, and its speed along the whole bar, filled in as the job goes.</summary>
+    /// <summary>
+    /// One job in the expanded strip: a card whose whole background is the speed graph, filled in along the bar as the job goes, with the
+    /// words laid over it: title and file at the left, items left, percent and time left at the right, and the cancel cross. The graph is
+    /// drawn faint so the words stay readable on it in either theme.
+    /// </summary>
     private sealed class CardView : Grid
     {
-        private const double GraphHeight = 30;
-        private static readonly SolidColorBrush CancelRed = new(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B));
-        private readonly TextBlock _title = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        private const double CardHeight = 58;
+        private static readonly Windows.UI.Color Red = Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B);
+        private readonly TextBlock _title = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _current = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
-        private readonly TextBlock _stats = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _stats = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
         private readonly Button _cancel = new()
         {
             Width = 24,
             Height = 24,
             Padding = new Thickness(0),
             CornerRadius = new CornerRadius(12),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x22, 0xE8, 0x4B, 0x4B)),
-            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B)),
+            Background = (Brush)Application.Current.Resources["ControlFillColorDefaultBrush"],
+            BorderBrush = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
             BorderThickness = new Thickness(1),
-            Content = new FontIcon { Glyph = "\uE711", FontSize = 11, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B)) },
+            Content = new FontIcon { Glyph = "\uE711", FontSize = 11 },
         };
-        private readonly Grid _graph = new() { Height = GraphHeight, CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
+        private readonly Grid _graph = new() { IsHitTestVisible = false };
         private readonly Border _track = new();
         private readonly Polygon _area = new();
         private readonly Polyline _line = new() { StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round };
-        private readonly Rectangle _now = new() { Height = 1, VerticalAlignment = VerticalAlignment.Top, Opacity = 0.55, Fill = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"] };
-        private readonly TextBlock _speed = new() { FontSize = 11, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 6, 0) };
+        private readonly Rectangle _now = new() { Height = 1, VerticalAlignment = VerticalAlignment.Top, Opacity = 0.35, Fill = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"] };
+        private readonly TextBlock _speed = new() { FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 8, 4) };
         private StripCard? _card;
         private Guid _id;
 
         public CardView()
         {
-            // Left: what it is doing, then the file. Right: items left, percent and time left, and the cancel cross. The speed is in the graph.
-            RowSpacing = 3;
-            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var header = new Grid { ColumnSpacing = 10 };
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            SetColumn(_stats, 1);
-            SetColumn(_cancel, 2);
-            header.Children.Add(_title);
-            header.Children.Add(_stats);
-            header.Children.Add(_cancel);
-            SetRow(_current, 1);
-            Children.Add(_current);
-            ToolTipService.SetToolTip(_cancel, "Cancel");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_cancel, "Cancel this job");
-            _cancel.Click += (_, _) => CancelRequested?.Invoke(this, _id);
-
+            Height = CardHeight;
+            CornerRadius = new CornerRadius(5);
             _graph.Children.Add(_track);
             _graph.Children.Add(_area);
             _graph.Children.Add(_line);
             _graph.Children.Add(_now);
             _graph.Children.Add(_speed);
-            SetRow(_graph, 2);
-            Children.Add(header);
             Children.Add(_graph);
+
+            // Over the graph: title and file at the left, the numbers and the cancel cross at the right. The speed is in the graph.
+            var words = new Grid { Margin = new Thickness(10, 6, 8, 6), ColumnSpacing = 10 };
+            words.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            words.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            words.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var left = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Top };
+            left.Children.Add(_title);
+            left.Children.Add(_current);
+            SetColumn(_stats, 1);
+            SetColumn(_cancel, 2);
+            words.Children.Add(left);
+            words.Children.Add(_stats);
+            words.Children.Add(_cancel);
+            Children.Add(words);
+
+            ToolTipService.SetToolTip(_cancel, "Cancel");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_cancel, "Cancel this job");
+            _cancel.Click += (_, _) => CancelRequested?.Invoke(this, _id);
+            // Neutral so it never clashes with a green or blue graph; it turns red only when the pointer is on it.
+            _cancel.PointerEntered += (_, _) => Highlight(true);
+            _cancel.PointerExited += (_, _) => Highlight(false);
             _graph.SizeChanged += (_, _) => Draw();
         }
 
         public event EventHandler<Guid>? CancelRequested;
+
+        private void Highlight(bool on)
+        {
+            _cancel.Background = on ? new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xC4, 0x2B, 0x1C)) : (Brush)Application.Current.Resources["ControlFillColorDefaultBrush"];
+            _cancel.BorderBrush = on ? new SolidColorBrush(Red) : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
+            ((FontIcon)_cancel.Content).Foreground = on ? new SolidColorBrush(Microsoft.UI.Colors.White) : (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
+        }
 
         public void Show(StripCard card)
         {
@@ -234,19 +247,21 @@ public sealed partial class ActivityStrip : UserControl
             _stats.Text = card.Stats;
             _speed.Text = card.Speed.Length == 0 ? string.Empty : "Speed: " + card.Speed;
             _cancel.Visibility = card.CanCancel ? Visibility.Visible : Visibility.Collapsed;
-            _track.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, color.R, color.G, color.B));
-            _area.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(0x99, color.R, color.G, color.B));
-            _line.Stroke = new SolidColorBrush(color);
+            _track.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x14, color.R, color.G, color.B));
+            _area.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(0x4D, color.R, color.G, color.B));
+            _line.Stroke = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB3, color.R, color.G, color.B));
             _graph.Opacity = card.Style == StripLineStyle.Dashed ? 0.5 : 1;
             Draw();
         }
 
         // The graph runs along the bar: a sample sits as far right as the job had got when it was taken, so the filled part ends where
         // the progress is. A job that does not know its size yet (nothing to measure against) spreads its samples over the width instead.
+        // The graph is the card's full height.
         private void Draw()
         {
             var width = _graph.ActualWidth;
-            if (_card is not { } card || width <= 0)
+            var height = _graph.ActualHeight;
+            if (_card is not { } card || width <= 0 || height <= 0)
             {
                 return;
             }
@@ -254,13 +269,13 @@ public sealed partial class ActivityStrip : UserControl
             var trace = card.Trace;
             var spread = trace.Count > 1 && trace[^1].X < 0.01;
             double X(int i) => spread ? width * i / (trace.Count - 1) : width * trace[i].X;
-            double Y(double speed) => GraphHeight - ((GraphHeight - 4) * Math.Clamp(speed / card.Ceiling, 0, 1));
+            double Y(double speed) => height - ((height - 3) * Math.Clamp(speed / card.Ceiling, 0, 1));
 
             var line = new PointCollection();
             var area = new PointCollection();
             if (trace.Count > 0)
             {
-                area.Add(new Point(0, GraphHeight));
+                area.Add(new Point(0, height));
                 area.Add(new Point(0, Y(trace[0].Speed)));
                 for (var i = 0; i < trace.Count; i++)
                 {
@@ -269,12 +284,12 @@ public sealed partial class ActivityStrip : UserControl
                     area.Add(point);
                 }
 
-                area.Add(new Point(X(trace.Count - 1), GraphHeight));
+                area.Add(new Point(X(trace.Count - 1), height));
             }
 
             _line.Points = line;
             _area.Points = area;
-            var nowY = card.Speed.Length == 0 ? GraphHeight : Y(trace.Count > 0 ? trace[^1].Speed : 0);
+            var nowY = card.Speed.Length == 0 ? height : Y(trace.Count > 0 ? trace[^1].Speed : 0);
             _now.Margin = new Thickness(0, nowY, 0, 0);
             _now.Visibility = card.Speed.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
