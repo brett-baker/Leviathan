@@ -171,9 +171,9 @@ public sealed partial class ActivityStrip : UserControl
     {
         private const double CardHeight = 58;
         private static readonly Windows.UI.Color Red = Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B);
-        private readonly TextBlock _title = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-        private readonly TextBlock _current = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
-        private readonly TextBlock _stats = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
+        private readonly TextBlock _title = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _current = new() { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
+        private readonly TextBlock _stats = new() { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Bold, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
         private readonly Button _cancel = new()
         {
             Width = 24,
@@ -188,9 +188,9 @@ public sealed partial class ActivityStrip : UserControl
         private readonly Grid _graph = new() { IsHitTestVisible = false };
         private readonly Border _track = new();
         private readonly Polygon _area = new();
-        private readonly Polyline _line = new() { StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round };
+        private readonly Polyline _line = new() { StrokeThickness = 1, StrokeLineJoin = PenLineJoin.Round };
         private readonly Rectangle _now = new() { Height = 1, VerticalAlignment = VerticalAlignment.Top, Opacity = 0.35, Fill = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"] };
-        private readonly TextBlock _speed = new() { FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 8, 4) };
+        private readonly TextBlock _speed = new() { FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Opacity = 0.85, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 8, 4) };
         private StripCard? _card;
         private Guid _id;
 
@@ -250,9 +250,9 @@ public sealed partial class ActivityStrip : UserControl
             _stats.Text = card.Stats;
             _speed.Text = card.Speed.Length == 0 ? string.Empty : "Speed: " + card.Speed;
             _cancel.Visibility = card.CanCancel ? Visibility.Visible : Visibility.Collapsed;
-            _track.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x14, color.R, color.G, color.B));
-            _area.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(0x4D, color.R, color.G, color.B));
-            _line.Stroke = new SolidColorBrush(Windows.UI.Color.FromArgb(0xB3, color.R, color.G, color.B));
+            _track.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x0C, color.R, color.G, color.B));
+            _area.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, color.R, color.G, color.B));
+            _line.Stroke = new SolidColorBrush(Windows.UI.Color.FromArgb(0x70, color.R, color.G, color.B));
             _graph.Opacity = card.Style == StripLineStyle.Dashed ? 0.5 : 1;
             Draw();
         }
