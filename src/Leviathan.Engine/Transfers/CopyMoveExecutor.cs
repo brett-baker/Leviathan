@@ -403,6 +403,7 @@ public sealed class CopyMoveExecutor : IJobExecutor
             return;
         }
 
+        var begun = CopyTiming.Begin();
         run.Publish(source.Name);
         var length = _fs.FileInfo.New(Io(source)).Length;
         var method = _verifyPolicy.Decide(run.Verify, run.Move, source.IsNetwork || target.IsNetwork, length);
@@ -410,6 +411,8 @@ public sealed class CopyMoveExecutor : IJobExecutor
             new FileCopyRequest(Io(source), Io(target), path, ComputeSourceHash: method == VerifyMethod.Full && path != TransferPath.ServerSideCopy, run.AddBytes,
                 path == TransferPath.ServerSideCopy ? 0 : confirmed, onConfirmed, path == TransferPath.ServerSideCopy ? null : run.Throttle),
             ct).ConfigureAwait(false);
+
+        var copied = begun is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
 
         // The copy is read back and compared before anything else happens (spec §12.1 step 6): a move deletes its original only after
         // this passes, so a bad copy is removed and the original is kept.
@@ -419,9 +422,15 @@ public sealed class CopyMoveExecutor : IJobExecutor
             throw new VerifyFailedException($"The copy of {source.Name} did not match the original, so the {(run.Move ? "original was kept" : "copy was removed")}.");
         }
 
+        var verifiedAt = begun is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         if (run.Move)
         {
             _fs.File.Delete(Io(source));
+        }
+
+        if (begun is not null)
+        {
+            CopyTiming.End(begun, source.Name, path.ToString(), length, copied, verifiedAt, System.Diagnostics.Stopwatch.GetTimestamp());
         }
     }
 
