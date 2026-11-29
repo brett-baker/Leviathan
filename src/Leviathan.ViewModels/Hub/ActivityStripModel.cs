@@ -31,19 +31,18 @@ public sealed record StripLine(Guid? JobId, int ColorIndex, double Fraction, Str
 
 /// <summary>One job in the expanded activity strip (spec §12.6): its words, how far it is, and its speed along the whole bar.</summary>
 /// <param name="JobId">The job.</param>
-/// <param name="ColorIndex">The job's colour (0 to 7).</param>
-/// <param name="Title">What it is doing, e.g. "Copying 12 items to import".</param>
-/// <param name="Detail">Bytes and items done; for a job that waits or is paused, why.</param>
-/// <param name="Progress">"38%", or empty while the total is not known.</param>
-/// <param name="Speed">The current speed, e.g. "52.6 MB/s", or empty.</param>
-/// <param name="Eta">"3 min left", or empty.</param>
+/// <param name="ColorIndex">The colour of the kind of operation.</param>
+/// <param name="Title">What it is doing, left: e.g. "Copy 12 items to import".</param>
+/// <param name="Current">The file it is on; for a job that waits, is paused or has a question, the reason instead.</param>
+/// <param name="Stats">Right: "12 items left  ·  38%  ·  3 min left", whatever is known.</param>
+/// <param name="Speed">The current speed, e.g. "52.6 MB/s", or empty; the graph shows it.</param>
 /// <param name="Fraction">How far along, 0 to 1 (0 when not known).</param>
 /// <param name="CanCancel">The job can be cancelled.</param>
 /// <param name="Style">Running, paused, waiting or counting.</param>
 /// <param name="NeedsAttention">The job has a question or a failure to look at.</param>
 /// <param name="Trace">Speed samples: position along the bar (0 to 1) and bytes a second.</param>
-/// <param name="Ceiling">The speed that reaches the top of the graph (the fastest sample, never 0).</param>
-public sealed record StripCard(Guid JobId, int ColorIndex, string Title, string Detail, string Progress, string Speed, string Eta, double Fraction, bool CanCancel, StripLineStyle Style, bool NeedsAttention, IReadOnlyList<(double X, double Speed)> Trace, double Ceiling);
+/// <param name="Ceiling">The speed that reaches the top of the graph; follows the recent speed so slow stretches stay readable.</param>
+public sealed record StripCard(Guid JobId, int ColorIndex, string Title, string Current, string Stats, string Speed, double Fraction, bool CanCancel, StripLineStyle Style, bool NeedsAttention, IReadOnlyList<(double X, double Speed)> Trace, double Ceiling);
 
 /// <summary>
 /// What the activity strip under the address bar draws (spec §12.6): one thin line per running job, at most
@@ -93,24 +92,58 @@ public sealed class ActivityStripModel
         return (cards, Math.Max(0, shown.Count - MaxCards));
     }
 
+    /// <summary>How many of the latest samples set the scale of the graph.</summary>
+    internal const int ScaleWindow = 60;
+
     private StripCard Card(OperationEntry entry)
     {
         var trace = _trace.Points(entry.Id);
         var speed = entry.Speeds is { Count: > 0 } speeds ? speeds[^1] : 0;
+        var stats = new List<string>();
+        if (entry.ItemsLeft is { } left and > 0)
+        {
+            stats.Add(left == 1 ? "1 item left" : $"{left:N0} items left");
+        }
+
+        if (entry.Percent is { } p)
+        {
+            stats.Add($"{p:0}%");
+        }
+
+        if (entry.Remaining is { } time)
+        {
+            stats.Add(OperationsModel.Remaining(time));
+        }
+
         return new StripCard(
             entry.Id,
             entry.ColorIndex,
             entry.Title,
-            entry.Detail,
-            entry.Percent is { } p ? $"{p:0}%" : string.Empty,
+            string.IsNullOrEmpty(entry.CurrentItem) || entry.State != JobState.Running ? entry.Detail : FileNameOf(entry.CurrentItem),
+            string.Join("  \u00B7  ", stats),
             speed > 0 ? DisplayFormat.Size((long)speed) + "/s" : string.Empty,
-            entry.Remaining is { } left ? OperationsModel.Remaining(left) : string.Empty,
             Math.Clamp((entry.Percent ?? 0) / 100.0, 0, 1),
             entry.CanCancel,
             StyleOf(entry),
             entry.NeedsAttention,
             trace,
-            Math.Max(1, trace.Count == 0 ? speed : Math.Max(trace.Max(t => t.Speed), speed)));
+            CeilingOf(trace, speed));
+    }
+
+    // The top of the graph follows what the job is doing now: the fastest of the latest samples (with a little headroom), but never
+    // below a quarter of the fastest ever, so a short stall does not blow a flat line up to full height. Older fast stretches that
+    // are above it are cut off at the top; a slow stretch stays readable, which a scale set by one early burst would not allow.
+    internal static double CeilingOf(IReadOnlyList<(double X, double Speed)> trace, double speed)
+    {
+        var recent = trace.Count == 0 ? 0 : trace.Skip(Math.Max(0, trace.Count - ScaleWindow)).Max(t => t.Speed);
+        var overall = trace.Count == 0 ? 0 : trace.Max(t => t.Speed);
+        return Math.Max(1, Math.Max(Math.Max(recent, speed), overall * 0.25) * 1.1);
+    }
+
+    private static string FileNameOf(string item)
+    {
+        var cut = item.LastIndexOfAny(['\\', '/']);
+        return cut >= 0 && cut < item.Length - 1 ? item[(cut + 1)..] : item;
     }
 
     /// <summary>The lines as they are now, top to bottom.</summary>

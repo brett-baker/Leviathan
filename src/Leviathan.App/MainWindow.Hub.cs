@@ -57,14 +57,7 @@ public sealed partial class MainWindow
         // A click on the lines expands the strip into a card per job (speed along the whole bar, a cancel cross); the icon there opens the Operations panel.
         Strip.JobRequested += (_, _) => Strip.IsExpanded = true;
         Strip.CancelRequested += async (_, id) => await App.Host.Transfers.CancelAsync(id);
-        Strip.OperationsRequested += (_, _) =>
-        {
-            // When the panel is already showing, it stays open.
-            if (!(_viewModel.Hub.IsOpen && _viewModel.Hub.Tab == HubTab.Operations))
-            {
-                Run(CommandIds.HubToggle, parameter: HubTab.Operations);
-            }
-        };
+        Strip.OperationsRequested += (_, _) => Run(CommandIds.HubToggle, parameter: HubTab.Operations); // opens the list, or closes it when it is showing
 
         // The panel (four tabs of XAML) is not part of cold start (spec 3.1): it is built a moment after the window is up, while
         // nothing is happening, or at once if the hub was left open or is opened before that.
@@ -294,7 +287,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (Inside(panel, e) || Inside(SidebarBar, e))
+        if (Inside(panel, e) || Inside(SidebarBar, e) || Inside(Strip, e)) // the strip's own icon toggles the list
         {
             return;
         }

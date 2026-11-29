@@ -82,6 +82,7 @@ public sealed class JobSpeedTraceTests
         {
             Id = id, Kind = JobKind.Copy, Lane = JobLane.Operations, Title = "Copy 3 items", State = JobState.Running, Priority = JobPriority.Normal,
             BytesDone = 25, BytesTotal = 100, BytesPerSecond = 50 * 1024 * 1024, SpeedHistory = [50.0 * 1024 * 1024], Remaining = TimeSpan.FromMinutes(3),
+            ItemsTotal = 12, ItemsDone = 3, CurrentItem = @"\\nas\media\clip one.mp4",
         });
         var strip = new ActivityStripModel(operations, clock);
 
@@ -91,12 +92,12 @@ public sealed class JobSpeedTraceTests
         var card = Assert.Single(cards);
         Assert.Equal(0, more);
         Assert.Equal("Copy 3 items", card.Title);
-        Assert.Equal("25%", card.Progress);
+        Assert.Equal("clip one.mp4", card.Current);
+        Assert.Equal("9 items left  \u00B7  25%  \u00B7  3 min left", card.Stats);
         Assert.Equal("50 MB/s", card.Speed);
-        Assert.Equal("3 min left", card.Eta);
         Assert.True(card.CanCancel);
         Assert.Equal(0.25, Assert.Single(card.Trace).X);
-        Assert.Equal(50.0 * 1024 * 1024, card.Ceiling);
+        Assert.Equal(50.0 * 1024 * 1024 * 1.1, card.Ceiling, 0);
     }
 
     [Fact]
@@ -112,5 +113,23 @@ public sealed class JobSpeedTraceTests
 
         Assert.Equal(ActivityStripModel.MaxCards, cards.Count);
         Assert.Equal(2, more);
+    }
+
+    [Fact]
+    public void Ceiling_FollowsTheRecentSpeed_SoASlowStretchStaysReadable()
+    {
+        (double X, double Speed)[] earlyBurst = [.. Enumerable.Range(0, 20).Select(i => (i / 100.0, 500.0)), .. Enumerable.Range(20, 100).Select(i => (i / 100.0, 20.0))];
+
+        var ceiling = ActivityStripModel.CeilingOf(earlyBurst, 20);
+
+        Assert.Equal(500 * 0.25 * 1.1, ceiling, 3); // not 550: the burst is long past, but a stall never blows the line up to the top
+    }
+
+    [Fact]
+    public void Ceiling_RisesAtOnce_WhenTheJobSpeedsUp()
+    {
+        (double X, double Speed)[] slow = [(0.1, 10), (0.2, 10)];
+
+        Assert.Equal(1000 * 1.1, ActivityStripModel.CeilingOf(slow, 1000), 3);
     }
 }

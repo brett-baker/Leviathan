@@ -1,7 +1,6 @@
 using Leviathan.ViewModels.Hub;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -52,12 +51,22 @@ public sealed partial class ActivityStrip : UserControl
 
             _expanded = value;
             Expanded.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-            Lines.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+            Compact.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
             _cardsDrawnAt = 0;
         }
     }
 
     private void OnCollapseClick(object sender, RoutedEventArgs e) => IsExpanded = false;
+
+    private void OnExpandClick(object sender, RoutedEventArgs e) => IsExpanded = true;
+
+    private void OnCompactTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        if (e.OriginalSource is not Button && Lines.Children.Count > 0)
+        {
+            IsExpanded = true;
+        }
+    }
 
     private void OnOperationsClick(object sender, RoutedEventArgs e) => OperationsRequested?.Invoke(this, EventArgs.Empty);
 
@@ -66,6 +75,7 @@ public sealed partial class ActivityStrip : UserControl
     {
         ArgumentNullException.ThrowIfNull(cards);
         UpdateLines(lines);
+        ExpandButton.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (lines.Count == 0)
         {
             IsExpanded = false;
@@ -153,11 +163,21 @@ public sealed partial class ActivityStrip : UserControl
     private sealed class CardView : Grid
     {
         private const double GraphHeight = 30;
-        private readonly TextBlock _title = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Run _name = new() { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-        private readonly Run _detail = new();
-        private readonly TextBlock _progress = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Button _cancel = new() { Width = 22, Height = 22, Padding = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = new FontIcon { Glyph = "\uE711", FontSize = 11 } };
+        private static readonly SolidColorBrush CancelRed = new(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B));
+        private readonly TextBlock _title = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _current = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
+        private readonly TextBlock _stats = new() { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Button _cancel = new()
+        {
+            Width = 24,
+            Height = 24,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(12),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x22, 0xE8, 0x4B, 0x4B)),
+            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B)),
+            BorderThickness = new Thickness(1),
+            Content = new FontIcon { Glyph = "\uE711", FontSize = 11, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B)) },
+        };
         private readonly Grid _graph = new() { Height = GraphHeight, CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
         private readonly Border _track = new();
         private readonly Polygon _area = new();
@@ -169,21 +189,22 @@ public sealed partial class ActivityStrip : UserControl
 
         public CardView()
         {
-            RowSpacing = 2;
+            // Left: what it is doing, then the file. Right: items left, percent and time left, and the cancel cross. The speed is in the graph.
+            RowSpacing = 3;
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var header = new Grid { ColumnSpacing = 8 };
+            RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var header = new Grid { ColumnSpacing = 10 };
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            _title.Inlines.Add(_name);
-            _title.Inlines.Add(_detail);
-            _detail.Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
-            SetColumn(_progress, 1);
+            SetColumn(_stats, 1);
             SetColumn(_cancel, 2);
             header.Children.Add(_title);
-            header.Children.Add(_progress);
+            header.Children.Add(_stats);
             header.Children.Add(_cancel);
+            SetRow(_current, 1);
+            Children.Add(_current);
             ToolTipService.SetToolTip(_cancel, "Cancel");
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_cancel, "Cancel this job");
             _cancel.Click += (_, _) => CancelRequested?.Invoke(this, _id);
@@ -193,7 +214,7 @@ public sealed partial class ActivityStrip : UserControl
             _graph.Children.Add(_line);
             _graph.Children.Add(_now);
             _graph.Children.Add(_speed);
-            SetRow(_graph, 1);
+            SetRow(_graph, 2);
             Children.Add(header);
             Children.Add(_graph);
             _graph.SizeChanged += (_, _) => Draw();
@@ -207,9 +228,10 @@ public sealed partial class ActivityStrip : UserControl
             _id = card.JobId;
             var argb = JobPalette.Argb(card.ColorIndex);
             var color = Windows.UI.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
-            _name.Text = card.Title;
-            _detail.Text = card.Detail.Length == 0 ? string.Empty : "  " + card.Detail;
-            _progress.Text = string.Join("  \u00B7  ", new[] { card.Progress, card.Eta }.Where(t => t.Length > 0));
+            _title.Text = card.Title;
+            _current.Text = card.Current;
+            _current.Visibility = card.Current.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            _stats.Text = card.Stats;
             _speed.Text = card.Speed.Length == 0 ? string.Empty : "Speed: " + card.Speed;
             _cancel.Visibility = card.CanCancel ? Visibility.Visible : Visibility.Collapsed;
             _track.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, color.R, color.G, color.B));
