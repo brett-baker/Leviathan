@@ -447,6 +447,13 @@
                 <local:SettingCard x:Name="UpdateCard" Glyph="&#xE72C;" Title="Check now" Description="">
                   <Button x:Name="UpdateCheckButton" Content="Check now" Click="OnCheckUpdatesClick" />
                 </local:SettingCard>
+                <!-- Shown when a newer version is found: you can go straight to the newest one, whichever version you have now. -->
+                <local:SettingCard x:Name="UpdateInstallCard" Glyph="&#xE896;" Title="Install the update" Description="" Visibility="Collapsed">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="UpdateWhenClosedButton" Content="Update when I close Leviathan" Click="OnUpdateWhenClosedClick" AutomationProperties.Name="Install the update when Leviathan is closed" />
+                    <Button x:Name="UpdateNowButton" Style="{StaticResource AccentButtonStyle}" Content="Restart and update" Click="OnUpdateNowClick" AutomationProperties.Name="Restart Leviathan and install the update" />
+                  </StackPanel>
+                </local:SettingCard>
                 <TextBlock Text="Settings file" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE8A5;" Title="Settings file" Description="Changes made to the file while the app runs are picked up the next time it starts.">
                   <Button Content="Show the settings file" Click="OnShowSettingsFileClick" />

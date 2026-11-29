@@ -260,7 +260,10 @@
           <Button x:Name="UpdateActionButton" Content="Restart and update" Click="OnRestartAndUpdateClick" />
         </InfoBar.ActionButton>
         <InfoBar.Content>
-          <HyperlinkButton Content="What's new" Click="OnReleasePageClick" Padding="0" />
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button x:Name="UpdateWhenClosedButton" Content="Update when I close" Click="OnUpdateWhenClosedClick" ToolTipService.ToolTip="Downloads it now and installs it when you close Leviathan, so the next start is the new version" />
+            <HyperlinkButton Content="What's new" Click="OnReleasePageClick" Padding="0" />
+          </StackPanel>
         </InfoBar.Content>
       </InfoBar>
 

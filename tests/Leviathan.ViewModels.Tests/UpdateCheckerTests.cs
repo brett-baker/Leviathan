@@ -51,7 +51,7 @@ public sealed class UpdateCheckerTests
         Assert.Equal(UpdateState.Available, checker.State);
         Assert.Equal("0.6.0", checker.Offer!.Version);
         Assert.Equal("Notes", checker.Offer.Notes);
-        Assert.Equal("Leviathan 0.6.0 is ready.", checker.Message);
+        Assert.Equal("Leviathan 0.6.0 is available.", checker.Message);
     }
 
     [Theory]

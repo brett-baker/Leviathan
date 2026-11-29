@@ -21,6 +21,8 @@ public sealed class UpdateInstallerTests
             return DownloadFails is null ? Task.CompletedTask : Task.FromException(DownloadFails);
         }
 
+        public void ApplyOnExit() => Log.Add("apply on exit");
+
         public void ApplyAndRestart()
         {
             Log.Add("apply");
@@ -202,4 +204,41 @@ public sealed class UpdateInstallerTests
             await Task.Delay(5);
         }
     }
+
+    [Fact]
+    public async Task InstallOnExit_DownloadsThenSchedules_WithoutStoppingHelpersOrRestarting()
+    {
+        var (installer, applier) = Make();
+
+        await installer.InstallOnExitAsync(CancellationToken.None);
+
+        Assert.Equal(InstallState.ScheduledForExit, installer.State);
+        Assert.Equal(["download", "apply on exit"], applier.Log);
+        Assert.Contains("close Leviathan", installer.Message);
+    }
+
+    [Fact]
+    public async Task InstallOnExit_ASecondTime_IsNotRepeated_AndARestartAfterwardsIsRefused()
+    {
+        var (installer, applier) = Make();
+        await installer.InstallOnExitAsync(CancellationToken.None);
+
+        await installer.InstallOnExitAsync(CancellationToken.None);
+        await installer.ApplyAsync(waitForJobs: false, CancellationToken.None);
+
+        Assert.Equal(["download", "apply on exit"], applier.Log); // one updater waiting for the exit; a second would race it
+    }
+
+    [Fact]
+    public async Task InstallOnExit_WhenTheDownloadFails_SaysSo_AndSchedulesNothing()
+    {
+        var (installer, applier) = Make();
+        applier.DownloadFails = new HttpRequestException("connection reset");
+
+        await installer.InstallOnExitAsync(CancellationToken.None);
+
+        Assert.Equal(InstallState.Failed, installer.State);
+        Assert.DoesNotContain("apply on exit", applier.Log);
+    }
 }
+

@@ -167,7 +167,7 @@ public sealed class UpdateChecker
                 if (Newer(offer, channel) is { } newer)
                 {
                     Offer = newer;
-                    Set(UpdateState.Available, $"Leviathan {newer.Version} is ready.");
+                    Set(UpdateState.Available, $"Leviathan {newer.Version} is available.");
                 }
                 else
                 {

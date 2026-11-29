@@ -69,4 +69,16 @@ internal sealed class VelopackUpdateSource(string repositoryUrl) : Leviathan.Vie
         // Starts Velopack's Update.exe, which waits for this process to end, swaps the folder, keeps the old version for roll-back and starts the new one.
         manager.ApplyUpdatesAndRestart(release);
     }
+
+    /// <inheritdoc />
+    public void ApplyOnExit()
+    {
+        if (_manager is not { } manager || _found?.TargetFullRelease is not { } release)
+        {
+            throw new InvalidOperationException("There is no downloaded update to install.");
+        }
+
+        // Velopack's updater waits (up to a minute) for this process to end, swaps the folder and, with restart off, leaves the app closed.
+        manager.WaitExitThenApplyUpdates(release, silent: true, restart: false);
+    }
 }

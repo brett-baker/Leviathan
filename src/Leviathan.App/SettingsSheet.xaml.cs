@@ -70,6 +70,8 @@ internal sealed partial class SettingsSheet : UserControl
         _model.PropertyChanged += OnModelChanged;
         App.Host.Settings.Changed += OnSettingsChanged;
         App.Host.SearchIndex.Changed += OnIndexChanged;
+        App.Host.Updates.Changed += OnUpdateStateChanged;
+        App.Host.UpdateInstaller.Changed += OnUpdateStateChanged;
         Sync();
     }
 
@@ -97,6 +99,8 @@ internal sealed partial class SettingsSheet : UserControl
     internal void Detach()
     {
         _model.PropertyChanged -= OnModelChanged;
+        App.Host.Updates.Changed -= OnUpdateStateChanged;
+        App.Host.UpdateInstaller.Changed -= OnUpdateStateChanged;
         App.Host.Settings.Changed -= OnSettingsChanged;
         App.Host.SearchIndex.Changed -= OnIndexChanged;
     }
@@ -842,19 +846,55 @@ internal sealed partial class SettingsSheet : UserControl
 
         UpdateCard.Description = line;
         UpdateCheckButton.IsEnabled = !disabled && updates.State != Leviathan.ViewModels.Updates.UpdateState.Checking;
+        ShowInstallCard();
+    }
+
+    // The install buttons: offered while a newer version is waiting, with what installing is doing. The newest version is offered whichever
+    // one is installed now (a copy on beta.1 goes straight to beta.3), so there is nothing to skip.
+    private void ShowInstallCard()
+    {
+        var updates = App.Host.Updates;
+        var installer = App.Host.UpdateInstaller;
+        var available = updates.State == Leviathan.ViewModels.Updates.UpdateState.Available && updates.Offer is not null;
+        UpdateInstallCard.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
+        if (!available)
+        {
+            return;
+        }
+
+        var state = installer.State;
+        var working = state is Leviathan.ViewModels.Updates.InstallState.Downloading or Leviathan.ViewModels.Updates.InstallState.Stopping or Leviathan.ViewModels.Updates.InstallState.Applying;
+        var waiting = state == Leviathan.ViewModels.Updates.InstallState.WaitingForJobs;
+        var scheduled = state == Leviathan.ViewModels.Updates.InstallState.ScheduledForExit;
+        UpdateInstallCard.Title = $"Install Leviathan {updates.Offer!.Version}";
+        UpdateInstallCard.Description = state is Leviathan.ViewModels.Updates.InstallState.Idle
+            ? "Restart now to install it, or keep working and let it install when you close Leviathan: the next time you open it, it is the new version. Your settings and files are kept, and a running job is saved and carries on."
+            : installer.Message;
+        UpdateNowButton.Content = waiting ? "Cancel" : "Restart and update";
+        UpdateNowButton.IsEnabled = !working && !scheduled;
+        UpdateWhenClosedButton.IsEnabled = !working && !waiting && !scheduled;
+    }
+
+    private async void OnUpdateNowClick(object sender, RoutedEventArgs e)
+    {
+        await UpdateFlow.RestartAndUpdateAsync(XamlRoot);
+        ShowInstallCard();
+    }
+
+    private async void OnUpdateWhenClosedClick(object sender, RoutedEventArgs e)
+    {
+        await UpdateFlow.UpdateWhenClosedAsync();
+        ShowInstallCard();
     }
 
     private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e)
     {
-        var updates = App.Host.Updates;
-        updates.Changed += OnUpdateStateChanged;
         try
         {
-            await updates.CheckAsync(CancellationToken.None);
+            await App.Host.Updates.CheckAsync(CancellationToken.None);
         }
         finally
         {
-            updates.Changed -= OnUpdateStateChanged;
             ShowUpdateState();
         }
     }

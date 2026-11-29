@@ -8,6 +8,9 @@ public interface IUpdateApplier
 
     /// <summary>Starts the installer, which waits for this process to exit, swaps the program folder and starts the new version. The caller exits right after.</summary>
     void ApplyAndRestart();
+
+    /// <summary>Starts the installer so that it waits for this process to end by itself (the user closes Leviathan), swaps the program folder and does not start it again: the next start is the new version.</summary>
+    void ApplyOnExit();
 }
 
 /// <summary>Stops the helper processes (worker, shell host, media, administrator helper) that run from the program folder, so none holds a file the update must replace (release plan §6).</summary>
@@ -55,6 +58,9 @@ public enum InstallState
 
     /// <summary>The installer has been started and this process is about to exit.</summary>
     Applying,
+
+    /// <summary>Downloaded, and the installer is waiting for Leviathan to be closed; the next time it opens it is the new version.</summary>
+    ScheduledForExit,
 
     /// <summary>The download or the hand-over did not work; the app is still running and the user can try again.</summary>
     Failed,
@@ -132,11 +138,47 @@ public sealed class UpdateInstaller
     }
 
     /// <summary>
+    /// Downloads the release (if that has not been done) and has the installer swap the program folder when Leviathan is next closed,
+    /// without restarting it: the user goes on working and the next start is the new version.
+    /// </summary>
+    public async Task InstallOnExitAsync(CancellationToken cancellationToken)
+    {
+        if (State is InstallState.ScheduledForExit or InstallState.Applying)
+        {
+            return;
+        }
+
+        if (State != InstallState.Ready)
+        {
+            await DownloadAsync(cancellationToken).ConfigureAwait(true);
+            if (State != InstallState.Ready)
+            {
+                return;
+            }
+        }
+
+        try
+        {
+            _applier.ApplyOnExit();
+            Set(InstallState.ScheduledForExit, "The update is ready. It is installed when you close Leviathan, and the next time you open it you have the new version.");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            Set(InstallState.Failed, $"The update could not be scheduled: {ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// Restarts into the new version. With <paramref name="waitForJobs"/> and jobs running it first waits until there are none; otherwise
     /// the helpers are stopped at once and their jobs resume after the restart. Cancel to stay on the current version while waiting.
     /// </summary>
     public async Task ApplyAsync(bool waitForJobs, CancellationToken cancellationToken)
     {
+        if (State == InstallState.ScheduledForExit)
+        {
+            return; // the installer is already waiting for Leviathan to close; a second one would race it
+        }
+
         if (State != InstallState.Ready && State != InstallState.WaitingForJobs)
         {
             await DownloadAsync(cancellationToken).ConfigureAwait(true);
