@@ -48,6 +48,7 @@ internal sealed class ChecksumWindow : Window
         _items = items;
         _scanner = scanner;
         _verifying = verify;
+        AppIcon.Apply(this);
         Title = verify ? "Verify checksums" : "Checksums";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1000, 700));
 

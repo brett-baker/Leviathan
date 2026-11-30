@@ -27,6 +27,7 @@ public sealed partial class DiagnosticsWindow : Window
     public DiagnosticsWindow()
     {
         InitializeComponent();
+        AppIcon.Apply(this);
         Title = "Leviathan diagnostics";
 
         _worker = new WorkerConnection(new DispatcherQueueUiDispatcher(DispatcherQueue), Jobs);

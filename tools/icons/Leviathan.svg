@@ -1,13 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- Option 2: an eye watching from behind a folder. -->
-  <path d="M28 96 h72 l18 20 h110 a14 14 0 0 1 14 14 v82 a16 16 0 0 1 -16 16 h-182 a16 16 0 0 1 -16 -16 z" fill="#0E5A63"/>
+  <!-- A file folder in the Windows 11 Explorer yellows, with a natural eye on its front: white, a brown iris, a black pupil. -->
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE17A"/>
+      <stop offset="1" stop-color="#F6B53A"/>
+    </linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9A93B"/>
+      <stop offset="1" stop-color="#D9902A"/>
+    </linearGradient>
+    <radialGradient id="sclera" cx="0.5" cy="0.45" r="0.6">
+      <stop offset="0.55" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4DDD2"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#B98A32"/>
+      <stop offset="0.42" stop-color="#A67C2E"/>
+      <stop offset="0.7" stop-color="#72803A"/>
+      <stop offset="1" stop-color="#3F4B26"/>
+    </radialGradient>
+    <clipPath id="eye">
+      <path d="M36 156 C66 100 190 100 220 156 C190 212 66 212 36 156 z"/>
+    </clipPath>
+  </defs>
+  <!-- folder: back panel with its tab, then the front -->
+  <path d="M32 40 h62 q9 0 15 7 l13 15 h86 q16 0 16 16 v124 q0 16 -16 16 h-176 q-16 0 -16 -16 v-146 q0 -16 16 -16 z" fill="url(#back)"/>
+  <path d="M32 88 h192 q16 0 16 16 v108 q0 16 -16 16 h-192 q-16 0 -16 -16 v-108 q0 -16 16 -16 z" fill="url(#front)"/>
+  <path d="M32 88 h192 q16 0 16 16 v3 h-224 v-3 q0 -16 16 -16 z" fill="#FFF1B0" opacity="0.85"/>
   <!-- eye -->
-  <path d="M56 112 C84 44 172 44 200 112 C172 132 84 132 56 112 z" fill="#E8FFFB"/>
-  <circle cx="128" cy="96" r="30" fill="#2BB8A6"/>
-  <ellipse cx="128" cy="96" rx="9" ry="26" fill="#06343A"/>
-  <circle cx="139" cy="80" r="6" fill="#E8FFFB"/>
-  <path d="M52 114 C80 40 176 40 204 114" fill="none" stroke="#5FE0CC" stroke-width="10" stroke-linecap="round"/>
-  <!-- folder front -->
-  <path d="M28 124 h200 a14 14 0 0 1 14 14 v76 a16 16 0 0 1 -16 16 h-196 a16 16 0 0 1 -16 -16 v-76 a14 14 0 0 1 14 -14 z" fill="#14808A"/>
-  <path d="M28 124 h200 a14 14 0 0 1 14 14 v6 h-228 v-6 a14 14 0 0 1 14 -14 z" fill="#5FE0CC" opacity="0.55"/>
+  <path d="M36 156 C66 100 190 100 220 156 C190 212 66 212 36 156 z" fill="url(#sclera)"/>
+  <g clip-path="url(#eye)">
+    <circle cx="128" cy="156" r="47" fill="url(#iris)"/>
+    <circle cx="128" cy="156" r="47" fill="none" stroke="#2B3318" stroke-width="4"/>
+    <circle cx="128" cy="156" r="33" fill="none" stroke="#E2BE63" stroke-width="3" stroke-dasharray="3 5" opacity="0.75"/>
+    <circle cx="128" cy="156" r="19" fill="#000000"/>
+    <circle cx="143" cy="139" r="9" fill="#FFFFFF"/>
+    <circle cx="116" cy="171" r="4" fill="#FFFFFF" opacity="0.7"/>
+  </g>
+  <path d="M36 156 C66 100 190 100 220 156 C190 212 66 212 36 156 z" fill="none" stroke="#3B2A1D" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M52 140 C84 92 172 92 204 140" fill="none" stroke="#3B2A1D" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
 </svg>

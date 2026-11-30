@@ -21,6 +21,7 @@ public sealed class QuickPreviewWindow : Window
     public QuickPreviewWindow(IReadOnlyList<FileEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
+        AppIcon.Apply(this);
         Title = entries.Count == 1 ? $"Preview · {entries[0].Name}" : $"Preview · {entries.Count:N0} items";
         _root.Children.Add(new TextBlock
         {

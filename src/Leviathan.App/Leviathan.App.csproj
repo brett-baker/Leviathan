@@ -10,7 +10,7 @@
     <RootNamespace>Leviathan.App</RootNamespace>
     <AssemblyName>Leviathan</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The eye over a folder (tools/icons/Leviathan.svg), 16 to 256 px: the exe, the taskbar and the title bar. -->
+    <!-- The eye on a yellow folder (tools/icons/Leviathan.svg), 16 to 256 px: the exe, the taskbar and the title bar. -->
     <ApplicationIcon>$(MSBuildThisFileDirectory)..\..\tools\icons\Leviathan.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
@@ -32,6 +32,7 @@
   <!-- Icon packs (spec 4.3): plain folders of SVGs plus a pack.json, copied next to Leviathan.exe so a pack can be added or replaced without a rebuild. -->
   <ItemGroup>
     <Content Include="Assets\Icons\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\tools\icons\Leviathan.ico" Link="Assets\Leviathan.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

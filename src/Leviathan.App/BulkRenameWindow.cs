@@ -45,6 +45,7 @@ internal sealed class BulkRenameWindow : Window
         _presets = presets;
         _media = media;
         _done = done;
+        AppIcon.Apply(this);
         Title = $"Rename {model.Items.Count:N0} item{(model.Items.Count == 1 ? string.Empty : "s")}";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1000, 780));
         _debounce = new DispatcherTimerLike(DispatcherQueue, TimeSpan.FromMilliseconds(150), () => _ = RecomputeAsync());

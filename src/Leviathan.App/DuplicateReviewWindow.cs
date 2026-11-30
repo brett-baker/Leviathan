@@ -62,6 +62,7 @@ internal sealed class DuplicateReviewWindow : Window
         _similar = similar;
         _videoFrame = videoFrame;
         _guard = guard ?? (work => work());
+        AppIcon.Apply(this);
         Title = "Duplicate files";
 
         _mode.Items.Add("Identical files");

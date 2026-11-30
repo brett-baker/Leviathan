@@ -69,6 +69,7 @@ internal sealed partial class TriageWindow : Window
         _startIndex = startIndex;
         _destination = destination ?? (() => null);
         InitializeComponent();
+        AppIcon.Apply(this);
         Title = $"Triage · {title}";
 
         // The video surface and the player take about a second to come up; show the file and the count at once instead of an empty window.

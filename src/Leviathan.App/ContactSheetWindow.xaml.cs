@@ -30,6 +30,7 @@ internal sealed partial class ContactSheetWindow : Window
         _video = video;
         _client = client;
         InitializeComponent();
+        AppIcon.Apply(this);
         Title = $"Contact sheet · {video.Name}";
         TitleText.Text = video.Name;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100, 760));

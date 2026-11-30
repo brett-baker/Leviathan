@@ -41,6 +41,7 @@ internal sealed partial class PlayerWindow : Window
         _name = name;
         _start = start;
         InitializeComponent();
+        AppIcon.Apply(this);
         Title = $"Play · {name}";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100, 700));
         _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();

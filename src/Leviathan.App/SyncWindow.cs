@@ -67,6 +67,7 @@ internal sealed class SyncWindow : Window
         _runner = runner;
         _pairs = pairs;
         _pair = pair;
+        AppIcon.Apply(this);
         Title = pair is null ? "Compare and sync folders" : $"Sync pair: {pair.Name}";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1150, 820));
         _left.Text = left?.Value ?? string.Empty;

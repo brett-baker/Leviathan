@@ -72,6 +72,7 @@ internal sealed class SpaceMapWindow : Window
         _scanner = scanner;
         _location = location;
         _actions = actions;
+        AppIcon.Apply(this);
         Title = $"Space map · {location}";
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 800));
         BuildLayout();

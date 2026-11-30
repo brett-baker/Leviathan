@@ -12,6 +12,7 @@ internal sealed class HubWindow : Window
 {
     public HubWindow(StatusHubPanel panel, Action<HubWindow> closed)
     {
+        AppIcon.Apply(this);
         Title = "Leviathan: status";
         Content = panel;
         AppWindow.Resize(new Windows.Graphics.SizeInt32(760, 520));

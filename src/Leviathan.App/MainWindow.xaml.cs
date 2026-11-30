@@ -47,6 +47,7 @@ public sealed partial class MainWindow : Window, IShellActions
             InitializeComponent();
         }
 
+        AppIcon.Apply(this);
         Title = "Leviathan";
 
         // The tab strip sits in the title bar; the empty footer of the strip is the part you can drag the window by.
