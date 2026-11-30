@@ -23,7 +23,7 @@ jobs:
       - name: Build
         run: dotnet build Leviathan.slnx -c Release -p:Platform=x64 --no-restore
       - name: Test
-        run: dotnet test Leviathan.slnx -c Release -p:Platform=x64 --no-build --collect:"XPlat Code Coverage" --logger trx --results-directory TestResults
+        run: dotnet test Leviathan.slnx -c Release -p:Platform=x64 --no-build --blame-hang-timeout 10m --blame-hang-dump-type none --collect:"XPlat Code Coverage" --logger trx --results-directory TestResults
       - uses: actions/upload-artifact@v4
         if: always()
         with:

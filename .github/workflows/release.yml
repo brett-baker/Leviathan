@@ -48,7 +48,7 @@ jobs:
         run: dotnet build Leviathan.slnx -c Release -p:Platform=x64 --no-restore
 
       - name: Test
-        run: dotnet test Leviathan.slnx -c Release -p:Platform=x64 --no-build --logger trx --results-directory TestResults
+        run: dotnet test Leviathan.slnx -c Release -p:Platform=x64 --no-build --blame-hang-timeout 10m --blame-hang-dump-type none --logger trx --results-directory TestResults
 
       - name: Budget gate
         run: dotnet run -c Release --project tests/Leviathan.Benchmarks -p:Platform=x64 -- --gate

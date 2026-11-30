@@ -55,7 +55,7 @@ public class BatchingTests
         var options = ListingOptions.Default with { BatchSize = 1000, MaxBatchDelay = TimeSpan.FromMilliseconds(20) };
         var batches = new List<ListingBatch>();
 
-        await foreach (var batch in Batching.StreamAsync(_ => Entries(6, i => Thread.Sleep(i == 3 ? 200 : 0)), Folder, options, TimeProvider.System, CancellationToken.None))
+        await foreach (var batch in Batching.StreamAsync(_ => Entries(6, i => Thread.Sleep(i == 3 ? 800 : 0)), Folder, options, TimeProvider.System, CancellationToken.None))
         {
             batches.Add(batch);
         }
