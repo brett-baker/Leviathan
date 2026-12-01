@@ -393,4 +393,13 @@ public sealed record AppSettings
 
     /// <summary>Key overrides: command id to gesture text (empty text unbinds). Only the user's changes are stored.</summary>
     public Dictionary<string, string> KeyBindings { get; init; } = [];
+
+    /// <summary>
+    /// Sections of the file this build does not know, kept as they are and written back. The settings file is shared by every copy on the
+    /// PC (the installed one and a build run from Visual Studio, an older or a newer version), and a copy that rewrote the file without
+    /// the sections it had never heard of would silently erase them (learning was switched off that way). Only top-level sections are
+    /// kept; a setting added to a section an older copy knows is still dropped by that copy.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? UnknownSections { get; init; }
 }

@@ -189,4 +189,21 @@ public sealed class SettingsStoreTests
 
         Assert.Equal(20, store.Current.KeyBindings.Count);
     }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsASectionThisBuildDoesNotKnow_SoAnOlderCopyDoesNotEraseIt()
+    {
+        var (store, fs, _) = Make();
+        fs.Directory.CreateDirectory(fs.Path.GetDirectoryName(Path)!);
+        fs.File.WriteAllText(Path, "{ \"Appearance\": { \"Theme\": \"Dark\" }, \"FutureThing\": { \"Enabled\": true, \"Items\": [1, 2, 3] } }");
+        await store.LoadAsync(CancellationToken.None);
+
+        await store.UpdateAsync(s => s with { Appearance = s.Appearance with { Density = Density.Compact } }, CancellationToken.None);
+
+        var text = fs.File.ReadAllText(Path);
+        Assert.Contains("FutureThing", text);
+        Assert.Contains("\"Items\"", text);
+        Assert.Contains("Compact", text);
+    }
 }
+
