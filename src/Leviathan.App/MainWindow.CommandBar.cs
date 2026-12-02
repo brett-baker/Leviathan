@@ -283,12 +283,44 @@ public sealed partial class MainWindow
         items.Add(manage);
     }
 
+    /// <summary>The icon of a New menu entry: the folder, or a picture, sound, video, archive, code or plain file icon by the kind of file it makes.</summary>
+    private static string NewItemIconKey(NewItemTemplate template)
+    {
+        if (template.Content is FolderContent)
+        {
+            return "folder";
+        }
+
+        var ext = template.Extension.TrimStart('.').ToLowerInvariant();
+        if (Leviathan.Search.FileTypes.IsKind(ext, Leviathan.Search.FileTypeKind.Image))
+        {
+            return "photo";
+        }
+
+        if (Leviathan.Search.FileTypes.IsKind(ext, Leviathan.Search.FileTypeKind.Audio))
+        {
+            return "music";
+        }
+
+        if (Leviathan.Search.FileTypes.IsKind(ext, Leviathan.Search.FileTypeKind.Video))
+        {
+            return "video";
+        }
+
+        if (Leviathan.Search.FileTypes.IsKind(ext, Leviathan.Search.FileTypeKind.Archive))
+        {
+            return "archive";
+        }
+
+        return Leviathan.Search.FileTypes.IsKind(ext, Leviathan.Search.FileTypeKind.Code) ? "code" : "file";
+    }
+
     private MenuFlyoutItem NewItemFor(NewItemTemplate template)
     {
         var item = new MenuFlyoutItem
         {
             Text = template.DisplayName,
-            Icon = Icons.OfGlyph(template.Content is FolderContent ? "" : ""),
+            Icon = Icons.Of(NewItemIconKey(template)),
             IsEnabled = _commands.CanExecute(CommandIds.NewItem, new CommandContext(template.Id)),
         };
         if (template.Content is FolderContent)
