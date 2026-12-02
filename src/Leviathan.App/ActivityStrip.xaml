@@ -2,17 +2,22 @@
     x:Class="Leviathan.App.ActivityStrip"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    MinHeight="3">
-  <!-- Idle: a 3 px strip (room for one line, so the first job moves nothing). With jobs: the thin lines and a ^ at the right, about 18 px. Expanded (the ^, or a click on the lines): a bordered section with one card per job; the arrow at its right closes it again. Cards and lines are built in code (ActivityStrip.xaml.cs). -->
+    MinHeight="12">
+  <!-- Always 12 px (room for four thin lines), so a job starting or ending never moves anything: the lines appear in the space already there, and the ^ at the right is dimmed (disabled) while no job runs. Expanded (the ^, or a click on the lines): a bordered section with one card per job; the arrow at its right closes it again. Cards and lines are built in code (ActivityStrip.xaml.cs). -->
   <Grid>
     <Grid x:Name="Compact" Background="Transparent" ColumnSpacing="4" Tapped="OnCompactTapped">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <StackPanel x:Name="Lines" Spacing="1" VerticalAlignment="Center" />
-      <Button x:Name="ExpandButton" Grid.Column="1" Visibility="Collapsed" Width="30" Height="18" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Show more" AutomationProperties.Name="Show the progress details" Click="OnExpandClick">
-        <FontIcon Glyph="&#xE70E;" FontSize="10" />
+      <!-- Cancels the job when exactly one runs; with several, expand to choose (an X here would have to guess which). -->
+      <Button x:Name="CancelButton" Grid.Column="1" IsEnabled="False" Width="24" Height="12" MinHeight="12" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Cancel" AutomationProperties.Name="Cancel the running job" Click="OnCancelClick">
+        <FontIcon x:Name="CancelGlyph" Glyph="&#xE711;" FontSize="8" />
+      </Button>
+      <Button x:Name="ExpandButton" Grid.Column="2" IsEnabled="False" Width="30" Height="12" MinHeight="12" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Show more" AutomationProperties.Name="Show the progress details" Click="OnExpandClick">
+        <FontIcon Glyph="&#xE70E;" FontSize="9" />
       </Button>
     </Grid>
 

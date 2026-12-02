@@ -59,13 +59,32 @@ public sealed partial class ActivityStrip : UserControl
         }
     }
 
+    private Guid? _singleJob;
+
+    private void OnCancelClick(object sender, RoutedEventArgs e)
+    {
+        if (_singleJob is { } id)
+        {
+            CancelRequested?.Invoke(this, id);
+        }
+    }
+
     private void OnCollapseClick(object sender, RoutedEventArgs e) => IsExpanded = false;
 
     private void OnExpandClick(object sender, RoutedEventArgs e) => IsExpanded = true;
 
     private void OnCompactTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {
-        if (e.OriginalSource is not Button && Lines.Children.Count > 0)
+        // A tap on one of the buttons is theirs (cancel, expand); a tap on the lines or the free space expands.
+        for (var node = e.OriginalSource as DependencyObject; node is not null && !ReferenceEquals(node, Compact); node = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(node))
+        {
+            if (node is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase)
+            {
+                return;
+            }
+        }
+
+        if (Lines.Children.Count > 0)
         {
             IsExpanded = true;
         }
@@ -78,7 +97,21 @@ public sealed partial class ActivityStrip : UserControl
     {
         ArgumentNullException.ThrowIfNull(cards);
         UpdateLines(lines);
-        ExpandButton.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ExpandButton.IsEnabled = lines.Count > 0;
+
+        // One job and it can be cancelled: the cross cancels it, red while it can. With several jobs it is off, and says why.
+        _singleJob = lines.Count == 1 && lines[0].JobId is { } only && cards.Count == 1 && cards[0].CanCancel ? only : null;
+        CancelButton.IsEnabled = _singleJob is not null;
+        if (_singleJob is not null)
+        {
+            CancelGlyph.Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0x4B, 0x4B));
+            ToolTipService.SetToolTip(CancelButton, "Cancel this job");
+        }
+        else
+        {
+            CancelGlyph.ClearValue(Microsoft.UI.Xaml.Controls.IconElement.ForegroundProperty);
+            ToolTipService.SetToolTip(CancelButton, lines.Count > 1 ? "Several jobs are running: click the ^ to cancel one" : "Nothing to cancel");
+        }
         if (lines.Count == 0)
         {
             IsExpanded = false;

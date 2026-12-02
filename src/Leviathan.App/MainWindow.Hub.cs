@@ -483,7 +483,7 @@ public sealed partial class MainWindow
         // While the tab is split there is no window-level address bar to line up with: the strip spans the window.
         if (NavRow.Visibility == Visibility.Collapsed)
         {
-            Strip.Margin = new Thickness(8, 2, 8, 2);
+            Strip.Margin = new Thickness(8, 0, 8, 0);
             return;
         }
 
@@ -494,7 +494,7 @@ public sealed partial class MainWindow
 
         var left = Address.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
         var right = Math.Max(0, Root.ActualWidth - left - Address.ActualWidth);
-        Strip.Margin = new Thickness(left, 2, right, 2);
+        Strip.Margin = new Thickness(left, 0, right, 0);
     }
 
     private bool HandleHubEscape()

@@ -50,7 +50,7 @@
     </TabView>
 
     <!-- Row 1: command bar (spec 6): New and the clipboard group, context actions that follow the selection, then view controls, filter, search, the pane buttons and settings. -->
-    <Grid Grid.Row="1" Padding="8,4,8,0" ColumnSpacing="8">
+    <Grid Grid.Row="1" Padding="8,2,8,0" ColumnSpacing="8">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
@@ -179,7 +179,7 @@
     <local:ActivityStrip x:Name="Strip" Grid.Row="2" />
 
     <!-- Row 3: navigation row (spec 4, 5): back, forward, up, reload and the address bar. -->
-    <Grid x:Name="NavRow" Grid.Row="3" Padding="8,0,8,6" ColumnSpacing="4">
+    <Grid x:Name="NavRow" Grid.Row="3" Padding="8,0,8,4" ColumnSpacing="4">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
