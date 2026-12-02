@@ -96,6 +96,30 @@ public sealed partial class DetailsGrid : UserControl
 
     internal bool HasKeyboardFocus => _hasFocus;
 
+    private bool _paneFocused = true;
+
+    /// <summary>
+    /// False while this is the inactive pane of a split tab: its selected rows are drawn fainter, so it is clear which files an action
+    /// (delete, copy) will act on: the ones in the active pane.
+    /// </summary>
+    internal bool PaneFocused
+    {
+        get => _paneFocused;
+        set
+        {
+            if (_paneFocused == value)
+            {
+                return;
+            }
+
+            _paneFocused = value;
+            foreach (var row in _realized.ToList())
+            {
+                row.UpdateVisuals();
+            }
+        }
+    }
+
     /// <summary>Width of a row: the columns, or the viewport if that is wider so selection spans the whole line.</summary>
     internal double RowWidth => Math.Max((Layout?.TotalWidth ?? 0) + 4, Scroller.ViewportWidth - 8);
 

@@ -405,6 +405,7 @@
         </StackPanel>
         </Grid>
         <local:PaneFooter x:Name="Footer1" Grid.Row="3" />
+        <Border x:Name="Pane1Dim" Grid.RowSpan="4" CornerRadius="4" IsHitTestVisible="False" Background="#14000000" Visibility="Collapsed" />
         <Border x:Name="Pane1Frame" Grid.RowSpan="4" BorderThickness="2" CornerRadius="4" IsHitTestVisible="False" BorderBrush="Transparent" />
         </Grid>
 
@@ -430,6 +431,7 @@
           </StackPanel>
           </Grid>
           <local:PaneFooter x:Name="Footer2" Grid.Row="3" />
+          <Border x:Name="Pane2Dim" Grid.RowSpan="4" CornerRadius="4" IsHitTestVisible="False" Background="#14000000" Visibility="Collapsed" />
           <Border x:Name="Pane2Frame" Grid.RowSpan="4" BorderThickness="2" CornerRadius="4" IsHitTestVisible="False" BorderBrush="Transparent" />
         </Grid>
         </Grid>

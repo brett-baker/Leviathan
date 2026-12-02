@@ -92,6 +92,11 @@ internal sealed class GridRow : Grid
 
     private static Brush SelectedBrush => s_selected ??= new SolidColorBrush(Color.FromArgb(0x3A, Accent.R, Accent.G, Accent.B));
 
+    private static Brush? s_selectedFaint;
+
+    // The selection of the pane that is not active (split view): the same colour, much fainter.
+    private static Brush SelectedFaintBrush => s_selectedFaint ??= new SolidColorBrush(Color.FromArgb(0x16, Accent.R, Accent.G, Accent.B));
+
     private static Brush DropBrush => s_drop ??= new SolidColorBrush(Color.FromArgb(0x70, Accent.R, Accent.G, Accent.B));
 
     private static Brush HoverBrush => s_hover ??= (Application.Current.Resources["SubtleFillColorSecondaryBrush"] as Brush) ?? new SolidColorBrush(Color.FromArgb(0x10, 0x80, 0x80, 0x80));
@@ -210,7 +215,7 @@ internal sealed class GridRow : Grid
         }
 
         var selected = selection.IsSelected(entry);
-        Background = _dropTarget ? DropBrush : selected ? SelectedBrush : _hover ? HoverBrush : TagTint.For(_owner.FileTags?.TagsOf(entry) ?? []) ?? new SolidColorBrush(Colors.Transparent);
+        Background = _dropTarget ? DropBrush : selected ? (_owner.PaneFocused ? SelectedBrush : SelectedFaintBrush) : _hover ? HoverBrush : TagTint.For(_owner.FileTags?.TagsOf(entry) ?? []) ?? new SolidColorBrush(Colors.Transparent);
         var focused = selection.Focus == entry.Location && _owner.HasKeyboardFocus;
         _focus.Visibility = focused ? Visibility.Visible : Visibility.Collapsed;
         ((SolidColorBrush)_focus.Stroke).Color = focused ? Accent : Colors.Transparent;

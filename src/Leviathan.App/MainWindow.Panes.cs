@@ -271,6 +271,12 @@ public sealed partial class MainWindow
         var none = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         Pane1Frame.BorderBrush = split && focused == 0 ? accent : none;
         Pane2Frame.BorderBrush = split && focused == 1 ? accent : none;
+
+        // The pane that is not active is a touch darker and shows its selection fainter, so it is plain which files an action will touch.
+        Pane1Dim.Visibility = split && focused != 0 ? Visibility.Visible : Visibility.Collapsed;
+        Pane2Dim.Visibility = split && focused != 1 ? Visibility.Visible : Visibility.Collapsed;
+        FileList.PaneFocused = FlowList.PaneFocused = !split || focused == 0;
+        FileList2.PaneFocused = FlowList2.PaneFocused = !split || focused == 1;
     }
 
     // The second pane's listing state: the title and detail over its rows, and a way to try again.
