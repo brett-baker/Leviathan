@@ -23,10 +23,12 @@
       <path d="M36 156 C66 100 190 100 220 156 C190 212 66 212 36 156 z"/>
     </clipPath>
   </defs>
-  <!-- folder: back panel with its tab, then the front -->
+  <!-- folder: back panel with its tab, then the front; scaled up so it fills the tile like the neighbours on the taskbar, the eye is not -->
+  <g transform="translate(128 134) scale(1.1) translate(-128 -134)">
   <path d="M32 40 h62 q9 0 15 7 l13 15 h86 q16 0 16 16 v124 q0 16 -16 16 h-176 q-16 0 -16 -16 v-146 q0 -16 16 -16 z" fill="url(#back)"/>
   <path d="M32 88 h192 q16 0 16 16 v108 q0 16 -16 16 h-192 q-16 0 -16 -16 v-108 q0 -16 16 -16 z" fill="url(#front)"/>
   <path d="M32 88 h192 q16 0 16 16 v3 h-224 v-3 q0 -16 16 -16 z" fill="#FFF1B0" opacity="0.85"/>
+  </g>
   <!-- eye -->
   <path d="M36 156 C66 100 190 100 220 156 C190 212 66 212 36 156 z" fill="url(#sclera)"/>
   <g clip-path="url(#eye)">
