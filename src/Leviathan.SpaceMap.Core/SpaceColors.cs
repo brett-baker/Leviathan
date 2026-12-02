@@ -10,6 +10,9 @@ public enum ColorMode
 
     /// <summary>By how long ago the file was changed, which finds stale data.</summary>
     Age,
+
+    /// <summary>By file extension: the biggest extensions each have a colour of their own (see <see cref="ExtensionRanking"/>).</summary>
+    Extension,
 }
 
 /// <summary>A group of tiles drawn in one colour, with what it holds.</summary>
@@ -32,16 +35,16 @@ public static class SpaceColors
     public static IReadOnlyList<string> AgeLabels { get; } = ["Last month", "Last 6 months", "Last year", "Last 2 years", "Over 2 years"];
 
     /// <summary>The number of colours the mode needs.</summary>
-    public static int CategoryCount(ColorMode mode) => mode == ColorMode.Type ? TypeLabels.Count : AgeLabels.Count;
+    public static int CategoryCount(ColorMode mode) => mode switch { ColorMode.Type => TypeLabels.Count, ColorMode.Age => AgeLabels.Count, _ => ExtensionRanking.Top + 1 };
 
     /// <summary>The label of a category.</summary>
-    public static string LabelOf(ColorMode mode, int category) => (mode == ColorMode.Type ? TypeLabels : AgeLabels)[category];
+    public static string LabelOf(ColorMode mode, int category) => mode == ColorMode.Extension ? (category == ExtensionRanking.OtherCategory ? "other" : "extension " + category) : (mode == ColorMode.Type ? TypeLabels : AgeLabels)[category];
 
     /// <summary>The group of a node. A folder drawn as one block is "mixed" in type mode and has the age of its newest file in age mode.</summary>
     public static int CategoryOf(SpaceNode node, ColorMode mode, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(node);
-        return mode == ColorMode.Type ? TypeOf(node) : AgeOf(node.Modified, now);
+        return mode switch { ColorMode.Type => TypeOf(node), ColorMode.Age => AgeOf(node.Modified, now), _ => ExtensionRanking.OtherCategory };
     }
 
     private static int TypeOf(SpaceNode node)

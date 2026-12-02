@@ -56,12 +56,13 @@ public static class SpaceMapFrames
         return session.Read(root =>
         {
             var zoom = root.Contains(state.Zoom) ? state.Zoom : root;
+            var ranking = state.Mode == ColorMode.Extension ? ExtensionRanking.Build(zoom) : null;
             var tiles = Treemap.Layout(zoom, new TileRect(0, 0, width, height), new TreemapOptions { MinBytes = state.MinBytes })
-                .Select(t => new MapTile(t, SpaceColors.CategoryOf(t.Node, state.Mode, now)))
+                .Select(t => new MapTile(t, ranking?.CategoryOf(t.Node) ?? SpaceColors.CategoryOf(t.Node, state.Mode, now)))
                 .ToList();
             var rows = new List<SpaceRow>();
             AddRows(zoom, 0, state, rows);
-            var legend = SpaceColors.Legend(zoom, state.Mode, now, state.LegendByExtension);
+            var legend = ranking?.Legend ?? SpaceColors.Legend(zoom, state.Mode, now, state.LegendByExtension);
             return new SpaceMapFrame(tiles, rows, legend, progress, TitleOf(zoom), StatusOf(zoom, progress, state.Selected));
         });
     }

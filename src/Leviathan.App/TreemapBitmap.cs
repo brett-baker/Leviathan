@@ -12,12 +12,15 @@ namespace Leviathan.App;
 internal static class TreemapBitmap
 {
     private static readonly uint[] TypeColours = [0x3B82F6, 0xA855F7, 0x22C55E, 0xF59E0B, 0xEF4444, 0x14B8A6, 0x94A3B8, 0x64748B];
+    // One colour per extension of the legend (spec 14), WinDirStat-like: strong and well apart; the last is the grey of "other".
+    private static readonly uint[] ExtensionColours =
+        [0x3B6FE0, 0xE04A4A, 0x2FB559, 0xF2B01E, 0xA450D6, 0x1CB5B5, 0xF07F2E, 0xD650A0, 0x8BC34A, 0x6B7BE8, 0xC8A24A, 0x8A94A3];
     private static readonly uint[] AgeColours = [0x22C55E, 0x84CC16, 0xEAB308, 0xF97316, 0xEF4444];
 
     /// <summary>The colour of a group as red, green and blue.</summary>
     public static (byte R, byte G, byte B) ColourOf(ColorMode mode, int category)
     {
-        var palette = mode == ColorMode.Type ? TypeColours : AgeColours;
+        var palette = mode switch { ColorMode.Type => TypeColours, ColorMode.Age => AgeColours, _ => ExtensionColours };
         var value = palette[Math.Clamp(category, 0, palette.Length - 1)];
         return ((byte)(value >> 16), (byte)(value >> 8), (byte)value);
     }
@@ -27,7 +30,7 @@ internal static class TreemapBitmap
         Render(frame.Tiles, mode, width, height, dark, selected);
 
     /// <summary>Draws <paramref name="tiles"/> into a new bitmap of the given size, with <paramref name="selected"/> outlined.</summary>
-    public static WriteableBitmap Render(IReadOnlyList<MapTile> tiles, ColorMode mode, int width, int height, bool dark, TreemapTile? selected)
+    public static WriteableBitmap Render(IReadOnlyList<MapTile> tiles, ColorMode mode, int width, int height, bool dark, TreemapTile? selected, int? highlightCategory = null)
     {
         var bitmap = new WriteableBitmap(width, height);
         var pixels = new byte[width * height * 4];
@@ -40,7 +43,9 @@ internal static class TreemapBitmap
 
         foreach (var mapTile in tiles)
         {
-            Fill(pixels, width, height, mapTile.Tile.Bounds, ColourOf(mode, mapTile.Category), border: true);
+            // With a type picked in the legend, every other type is faded so the picked one stands out.
+            var faded = highlightCategory is { } picked && picked != mapTile.Category;
+            Fill(pixels, width, height, mapTile.Tile.Bounds, ColourOf(mode, mapTile.Category), faded, background);
         }
 
         if (selected is not null)
@@ -57,7 +62,8 @@ internal static class TreemapBitmap
         return bitmap;
     }
 
-    private static void Fill(byte[] pixels, int width, int height, TileRect rect, (byte R, byte G, byte B) colour, bool border)
+    // Each tile is shaded as a cushion (see Cushion); a tile too small to show the shading is a flat colour.
+    private static void Fill(byte[] pixels, int width, int height, TileRect rect, (byte R, byte G, byte B) colour, bool faded, byte background)
     {
         var x0 = Math.Clamp((int)Math.Round(rect.X), 0, width);
         var y0 = Math.Clamp((int)Math.Round(rect.Y), 0, height);
@@ -68,19 +74,28 @@ internal static class TreemapBitmap
             return;
         }
 
-        // A thin darker edge on the right and bottom of a tile big enough to have one separates neighbours of the same colour.
-        var edge = border && x1 - x0 >= 4 && y1 - y0 >= 4;
-        var dark = ((byte)(colour.R * 0.72), (byte)(colour.G * 0.72), (byte)(colour.B * 0.72));
+        var shape = new TileRect(x0, y0, x1 - x0, y1 - y0);
+        var shaded = x1 - x0 >= 3 && y1 - y0 >= 3;
         for (var y = y0; y < y1; y++)
         {
             var row = y * width * 4;
             for (var x = x0; x < x1; x++)
             {
-                var useDark = edge && (x == x1 - 1 || y == y1 - 1);
+                var light = shaded ? Cushion.Brightness(shape, x + 0.5, y + 0.5) : 0.85;
+                var r = Math.Min(255, colour.R * light);
+                var g = Math.Min(255, colour.G * light);
+                var b = Math.Min(255, colour.B * light);
+                if (faded)
+                {
+                    r = (r * 0.25) + (background * 0.75);
+                    g = (g * 0.25) + (background * 0.75);
+                    b = (b * 0.25) + (background * 0.75);
+                }
+
                 var i = row + (x * 4);
-                pixels[i] = useDark ? dark.Item3 : colour.B;
-                pixels[i + 1] = useDark ? dark.Item2 : colour.G;
-                pixels[i + 2] = useDark ? dark.Item1 : colour.R;
+                pixels[i] = (byte)b;
+                pixels[i + 1] = (byte)g;
+                pixels[i + 2] = (byte)r;
                 pixels[i + 3] = 255;
             }
         }
