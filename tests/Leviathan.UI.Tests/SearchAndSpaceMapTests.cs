@@ -44,21 +44,6 @@ public sealed class SearchAndSpaceMapTests : IAsyncLifetime
     private static string Json(string text) => text.Replace("\\", "\\\\", StringComparison.Ordinal);
 
     [Fact]
-    public async Task SpaceMap_OpensInItsOwnWindow_AndFillsIn()
-    {
-        _app = await AppSession.StartAsync(
-            $$"""{ "General": { "NewTabLocation": "{{Json(_folder)}}" } }""",
-            new Dictionary<string, string> { ["LEVIATHAN_OPEN_SPACEMAP"] = _folder });
-
-        Wait.TryUntil(() => _app.FindTopLevel("Space map") is not null, TimeSpan.FromSeconds(30));
-        var map = _app.FindTopLevel("Space map");
-
-        Assert.NotNull(map);
-        Assert.Contains(Path.GetFileName(_folder), map.Title, StringComparison.Ordinal);
-        Assert.True(_app.IsRunning);
-    }
-
-    [Fact]
     public async Task Search_CtrlF_TypeAWord_Enter_ShowsTheMatchesInTheSameTab()
     {
         _app = await AppSession.StartAsync($$"""{ "General": { "NewTabLocation": "{{Json(_folder)}}" } }""");

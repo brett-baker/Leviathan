@@ -802,16 +802,15 @@ Any search can be saved and pinned to Favorites. A saved search behaves like a f
 
 ## 14. Space usage visualizer
 
-"Space map" (Ctrl+Shift+M, or from the context menu of any folder, drive or share) opens a WinDirStat-style view in a new tab.
+"Space map" (Ctrl+Shift+M, or from the context menu of any folder, drive or share) shows a WinDirStat-style map in the **Space tab of the status hub**, which uses the whole slide-up panel. There is no window of its own and no list beside the map: the file list is the navigation.
 
-- **Layout:** a sortable tree of folders with size, percentage bar, file count and last modified on the left; a **squarified treemap** on the right where every file is a rectangle sized by its bytes and colored by file type; a legend of extensions by total size underneath.
-- **Linked selection:** selecting in the tree highlights the rectangle and vice versa. Double-click a rectangle to zoom into its folder; Backspace zooms out.
-- **Scanning** runs in the worker, streaming results so the map fills in progressively. On local NTFS volumes with the indexer installed, a whole-drive map appears in seconds from the index. Network scans run with limited parallelism and can be paused.
-- **Caching:** the last scan of each location is saved with its date, so reopening is instant; "Rescan" refreshes only changed folders.
-- **Actions** on anything in the map: open, reveal in a tab, tag, delete (soft delete on NAS), compress, find duplicates in this folder.
-- **Extras:** color by age instead of type (finds stale data); filter to files over a size; show hard links and cloud placeholders separately so space isn't double-counted.
+- **Picture:** a **squarified treemap** where every file under the folder shown is a rectangle sized by its bytes, drawn as a shaded "cushion" so the nesting reads without borders. Colour is by file type: the biggest extensions each get a colour of their own, the rest share grey. A **legend** under the map lists them with total size and share; clicking an entry fades everything else.
+- **Linked selection:** selecting an item in the file list outlines its rectangle (when the map holds it); clicking a rectangle goes to that file's folder in the file list if it is not shown, and selects the file there. Clicking the block of a folder's small items goes into that folder.
+- **Follows the file list:** the folder shown in the **active pane** is the zoom (in split view the map redraws for whichever pane has focus). Navigating inside the scanned folder zooms without scanning again; a folder outside it starts a new scan.
+- **Scanning** runs while the tab is open and streams so the map fills in progressively; closing the tab stops it and the next open continues. On local NTFS volumes with the indexer installed, a whole-drive map appears in seconds from the index. Network scans run with limited parallelism.
+- **Caching:** the last scan of each location is saved with its date, so reopening is instant; **Rescan** lists everything again.
 - **Mini map:** the preview pane shows a small treemap for a selected folder once its size is known.
-- **Status hub Space tab** (§16.1): a compact treemap of the current folder (from the folder-size store and the last scan), with the largest items listed beside it; clicking a rectangle selects that item in the file view, and "Open space map" opens the full view.
+- Not in the tab (were in the earlier window, see docs/decisions.md): colour by age, the size filter, delete/tag from the map. The file list does those.
 
 ## 15. Power features
 

@@ -25,15 +25,6 @@ public sealed partial class MainWindow
         }
     });
 
-    /// <summary>A hook for trying the space map without a click: LEVIATHAN_OPEN_SPACEMAP=&lt;folder&gt; opens its map once the window is up (docs/decisions.md).</summary>
-    private void OpenSpaceMapFromEnvironment()
-    {
-        if (Environment.GetEnvironmentVariable("LEVIATHAN_OPEN_SPACEMAP") is { Length: > 0 } path && LocationPath.TryParse(path, out var folder))
-        {
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => OpenSpaceMap(folder));
-        }
-    }
-
     // Asked from a pool thread by a session that meets a server it has not seen (spec 7.1): shown here, on the window's own thread.
     private Task<bool> AskToTrustAsync(Leviathan.Providers.Remote.TrustRequest request)
     {
@@ -95,43 +86,18 @@ public sealed partial class MainWindow
     /// <inheritdoc />
     public bool ToggleSearchIndex(LocationPath folder) => App.Host.ToggleSearchIndex(folder);
 
-    /// <inheritdoc />
+    /// <summary>Shows the space map of <paramref name="folder"/> (spec §14): the file list goes there and the status hub opens on its Space tab, which draws the map.</summary>
     public void OpenSpaceMap(LocationPath folder) => OnUi(() =>
     {
-        var host = App.Host;
-        void Reveal(string path)
+        if (_bound is { } tab && !string.Equals(tab.History.Current.ToString(), folder.ToString(), StringComparison.OrdinalIgnoreCase))
         {
-            var location = LocationPath.TryParse(path, out var parsed) ? parsed : folder;
-            var where = location.Parent ?? location;
-            OnUi(() => Run(Leviathan.ViewModels.Commands.CommandIds.TabOpenInNewTab, where.Value, true));
+            Run(Leviathan.ViewModels.Commands.CommandIds.NavGo, folder.Value);
         }
 
-        var actions = new SpaceMapActions(
-            async path =>
-            {
-                var location = LocationPath.Parse(path);
-                if (Directory.Exists(location.ToWin32Path()))
-                {
-                    OnUi(() => Run(Leviathan.ViewModels.Commands.CommandIds.TabOpenInNewTab, location.Value, true));
-                    return;
-                }
-
-                var result = await host.Launcher.OpenAsync(location, CancellationToken.None);
-                if (!result.Started && !result.Cancelled)
-                {
-                    ShowMessage(result.Error ?? "That could not be opened.");
-                }
-            },
-            Reveal,
-            async paths =>
-            {
-                var outcome = await host.Transfers.DeleteAsync([.. paths.Select(LocationPath.ParseExact)], permanent: false, CancellationToken.None);
-                ShowMessage(outcome.Message);
-                return outcome.Started;
-            },
-            async (entry, number) => ShowMessage((await host.Tagging.ToggleAsync([entry], number, CancellationToken.None)).Message),
-            () => [.. host.Settings.Current.Tags.Catalog().Tags.Select(t => t.Name)]);
-        new SpaceMapWindow(host.SpaceScanner, folder, actions).Activate();
+        if (!(_viewModel.Hub.IsOpen && _viewModel.Hub.Tab == Leviathan.ViewModels.Hub.HubTab.Space))
+        {
+            Run(Leviathan.ViewModels.Commands.CommandIds.HubToggle, parameter: Leviathan.ViewModels.Hub.HubTab.Space);
+        }
     });
 
     // Typing filters the folder shown; the filter waits for a pause in the typing (spec §3.2). Search results are a list of their own: typing there

@@ -11,7 +11,9 @@ namespace Leviathan.ViewModels.SpaceMap;
 /// <param name="Selected">The selected file or folder, or null.</param>
 /// <param name="Expanded">The folders open in the tree.</param>
 /// <param name="LegendByExtension">True to list the legend by extension instead of by kind.</param>
-public sealed record SpaceMapState(SpaceNode Zoom, ColorMode Mode, long MinBytes, SpaceNode? Selected, IReadOnlySet<SpaceNode> Expanded, bool LegendByExtension = false);
+/// <param name="ZoomPath">When set, the folder to zoom into by path (the status hub follows the folder shown in the file view); it wins over <paramref name="Zoom"/> when the scan has reached it.</param>
+/// <param name="SelectedPath">When set, the item to mark by path (the one selected in the file view); it wins over <paramref name="Selected"/> when the scan has reached it.</param>
+public sealed record SpaceMapState(SpaceNode Zoom, ColorMode Mode, long MinBytes, SpaceNode? Selected, IReadOnlySet<SpaceNode> Expanded, bool LegendByExtension = false, string? ZoomPath = null, string? SelectedPath = null);
 
 /// <summary>One rectangle of the drawn map with the colour group it belongs to.</summary>
 /// <param name="Tile">The rectangle and what it shows.</param>
@@ -39,13 +41,17 @@ public sealed record SpaceRow(SpaceNode Node, int Depth, string Name, string Siz
 /// <param name="Progress">How far the scan has got.</param>
 /// <param name="Title">The window title.</param>
 /// <param name="Status">One line about the scan and the selection.</param>
-public sealed record SpaceMapFrame(IReadOnlyList<MapTile> Tiles, IReadOnlyList<SpaceRow> Rows, IReadOnlyList<LegendEntry> Legend, SpaceScanProgress Progress, string Title, string Status);
+/// <param name="Zoom">The folder the map shows.</param>
+/// <param name="Selected">The item marked, when it is on the map.</param>
+public sealed record SpaceMapFrame(IReadOnlyList<MapTile> Tiles, IReadOnlyList<SpaceRow> Rows, IReadOnlyList<LegendEntry> Legend, SpaceScanProgress Progress, string Title, string Status, SpaceNode? Zoom = null, SpaceNode? Selected = null);
 
 /// <summary>Builds a <see cref="SpaceMapFrame"/> from a scan (spec §14). A pure function of the scan and the state, so it can run on a pool thread and be tested.</summary>
 public static class SpaceMapFrames
 {
     /// <summary>The most lines the tree shows for one folder; the rest are one line saying how many are left.</summary>
     public const int RowsPerFolder = 500;
+
+    private const char Separator = '\\';
 
     /// <summary>Builds the frame for <paramref name="width"/> by <paramref name="height"/> pixels. Holds the scan still only while it reads the tree.</summary>
     public static SpaceMapFrame Build(SpaceScanSession session, SpaceMapState state, double width, double height, DateTimeOffset now)
@@ -55,7 +61,8 @@ public static class SpaceMapFrames
         var progress = session.Progress;
         return session.Read(root =>
         {
-            var zoom = root.Contains(state.Zoom) ? state.Zoom : root;
+            var zoom = (state.ZoomPath is { } zoomPath ? Find(root, zoomPath) : null) ?? (root.Contains(state.Zoom) ? state.Zoom : root);
+            var selected = (state.SelectedPath is { } selectedPath ? Find(root, selectedPath) : null) ?? state.Selected;
             var ranking = state.Mode == ColorMode.Extension ? ExtensionRanking.Build(zoom) : null;
             var tiles = Treemap.Layout(zoom, new TileRect(0, 0, width, height), new TreemapOptions { MinBytes = state.MinBytes })
                 .Select(t => new MapTile(t, ranking?.CategoryOf(t.Node) ?? SpaceColors.CategoryOf(t.Node, state.Mode, now)))
@@ -63,8 +70,38 @@ public static class SpaceMapFrames
             var rows = new List<SpaceRow>();
             AddRows(zoom, 0, state, rows);
             var legend = ranking?.Legend ?? SpaceColors.Legend(zoom, state.Mode, now, state.LegendByExtension);
-            return new SpaceMapFrame(tiles, rows, legend, progress, TitleOf(zoom), StatusOf(zoom, progress, state.Selected));
+            return new SpaceMapFrame(tiles, rows, legend, progress, TitleOf(zoom), StatusOf(zoom, progress, selected), zoom, selected);
         });
+    }
+
+    /// <summary>The node at <paramref name="path"/> below <paramref name="root"/>, or null when the path is outside the scan or not scanned yet. Names are compared without regard to case, as Windows does.</summary>
+    public static SpaceNode? Find(SpaceNode root, string path)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(path);
+        var rootPath = root.FullPath.TrimEnd(Separator);
+        var wanted = path.TrimEnd(Separator);
+        if (string.Equals(rootPath, wanted, StringComparison.OrdinalIgnoreCase))
+        {
+            return root;
+        }
+
+        if (!wanted.StartsWith(rootPath + "\\", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var node = root;
+        foreach (var part in wanted[(rootPath.Length + 1)..].Split(Separator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            node = node.Children.FirstOrDefault(c => string.Equals(c.Name, part, StringComparison.OrdinalIgnoreCase));
+            if (node is null)
+            {
+                return null;
+            }
+        }
+
+        return node;
     }
 
     private static void AddRows(SpaceNode folder, int depth, SpaceMapState state, List<SpaceRow> rows)

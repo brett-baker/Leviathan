@@ -1,3 +1,4 @@
+using Leviathan.Core.Paths;
 using Leviathan.ViewModels.Folders;
 using Leviathan.ViewModels.Commands;
 using Leviathan.ViewModels.Hub;
@@ -108,16 +109,10 @@ public sealed partial class MainWindow
             panel.CancelJobRequested += async (_, id) => await App.Host.Transfers.CancelAsync(id);
             panel.UndoRequested += (_, _) => Run(CommandIds.EditUndo);
             panel.ExportRequested += async (_, export) => await ExportActivityAsync(export.Text, export.Extension);
-            panel.SpaceSource = () => _bound is { } shown ? new SpaceTabSource([.. shown.Folder.Entries], e => shown.Sizes?.ValueOf(e, FolderMetric.TotalBytes)) : null;
-            panel.SpaceItemChosen += (_, entry) =>
-            {
-                if (_bound is { } shown && shown.Items.Rows.FirstOrDefault(r => r.Location == entry.Location) is { } row)
-                {
-                    shown.Selection.Click(row);
-                    FocusFiles();
-                }
-            };
-            panel.OpenSpaceMapRequested += (_, _) => Run(CommandIds.SpaceMap);
+            panel.SpaceSource = () => _bound is { } shown
+                ? new SpaceTabSource(shown.History.Current, shown.Selection.SelectedEntries is { Count: 1 } one ? one[0].Location.ToString() : null)
+                : null;
+            panel.SpaceItemChosen += (_, choice) => OnSpaceItemChosen(choice);
             ApplyHubPlacement();
             panel.RefreshOperations();
             panel.RefreshActivity();
@@ -125,6 +120,56 @@ public sealed partial class MainWindow
         }
 
         return _hubPanel;
+    }
+
+    // The map was clicked (spec §14): show the file in the file list and select it, going to its folder first when that is not the one shown.
+    private LocationPath? _pendingSpaceFolder;
+    private LocationPath? _pendingSpaceSelect;
+
+    private void OnSpaceItemChosen(SpaceChoice choice)
+    {
+        if (_bound is not { } tab || !LocationPath.TryParse(choice.Path, out var location))
+        {
+            return;
+        }
+
+        var folder = choice.IsFolder ? location : location.Parent;
+        if (folder is not { } target)
+        {
+            return;
+        }
+
+        _pendingSpaceFolder = target;
+        _pendingSpaceSelect = choice.IsFolder ? null : location;
+        if (!string.Equals(tab.History.Current.ToString(), target.ToString(), StringComparison.OrdinalIgnoreCase))
+        {
+            Run(CommandIds.NavGo, target.Value);
+        }
+
+        TrySelectPendingSpace();
+    }
+
+    // Called as the listing fills in: selects the clicked file once its row exists, and gives up when the folder is loaded and does not hold it.
+    private void TrySelectPendingSpace()
+    {
+        if (_pendingSpaceFolder is not { } folder || _bound is not { } tab)
+        {
+            return;
+        }
+
+        if (_pendingSpaceSelect is { } wanted && tab.Items.Rows.FirstOrDefault(r => r.Location == wanted) is { } row)
+        {
+            _pendingSpaceFolder = _pendingSpaceSelect = null;
+            tab.Selection.Click(row);
+            FocusFiles();
+            return;
+        }
+
+        var arrived = string.Equals(tab.History.Current.ToString(), folder.ToString(), StringComparison.OrdinalIgnoreCase);
+        if (arrived && (_pendingSpaceSelect is null || tab.Folder.State is not (FolderLoadState.Idle or FolderLoadState.Loading)))
+        {
+            _pendingSpaceFolder = _pendingSpaceSelect = null;
+        }
     }
 
     private void OnHubChevronClick(object sender, RoutedEventArgs e) => Run(CommandIds.HubToggle);

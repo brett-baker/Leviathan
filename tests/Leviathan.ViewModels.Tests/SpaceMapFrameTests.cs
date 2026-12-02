@@ -170,4 +170,42 @@ public sealed class SpaceMapFrameTests
         Assert.Equal(SpaceMapFrames.RowsPerFolder + 1, frame.Rows.Count);
         Assert.Contains("25 smaller items", frame.Rows[^1].Name, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Find_FollowsAPathBelowTheRoot_AndIgnoresCase()
+    {
+        using var session = await ScanAsync();
+
+        Assert.Same(session.Root, SpaceMapFrames.Find(session.Root, @"D:\data\"));
+        Assert.Equal("b.mkv", SpaceMapFrames.Find(session.Root, @"d:\DATA\Movies\b.mkv")?.Name);
+        Assert.Null(SpaceMapFrames.Find(session.Root, @"D:\data\movies\missing.mkv"));
+        Assert.Null(SpaceMapFrames.Find(session.Root, @"D:\database"));
+        Assert.Null(SpaceMapFrames.Find(session.Root, @"E:\data"));
+    }
+
+    [Fact]
+    public async Task Frame_WithZoomAndSelectedPaths_ZoomsAndMarksTheItem()
+    {
+        using var session = await ScanAsync();
+        var state = State(session, mode: ColorMode.Extension) with { ZoomPath = @"D:\data\movies", SelectedPath = @"D:\data\movies\a.mkv" };
+
+        var frame = SpaceMapFrames.Build(session, state, 800, 600, Now);
+
+        Assert.Equal("movies", frame.Zoom?.Name);
+        Assert.Equal("a.mkv", frame.Selected?.Name);
+        Assert.Equal(2, frame.Tiles.Count);
+        Assert.Equal([".mkv"], frame.Legend.Select(l => l.Label));
+    }
+
+    [Fact]
+    public async Task Frame_WithAZoomPathNotScannedYet_ShowsTheRoot()
+    {
+        using var session = await ScanAsync();
+        var state = State(session) with { ZoomPath = @"D:\data
+ot-there" };
+
+        var frame = SpaceMapFrames.Build(session, state, 800, 600, Now);
+
+        Assert.Same(session.Root, frame.Zoom);
+    }
 }

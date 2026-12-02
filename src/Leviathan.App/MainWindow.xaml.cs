@@ -92,7 +92,6 @@ public sealed partial class MainWindow : Window, IShellActions
         viewModel.Tabs.Groups.CollectionChanged += OnGroupsCollectionChanged;
         App.StallsChanged += OnStallsChanged;
         Closed += OnClosed;
-        OpenSpaceMapFromEnvironment();
         Address.Attach(host.AddressBar);
         PaneNav1.AddressBox.Attach(host.AddressBar);
         PaneNav2.AddressBox.Attach(host.AddressBar);
@@ -643,6 +642,7 @@ public sealed partial class MainWindow : Window, IShellActions
         RefreshNavigationButtons();
         SyncSidebar();
         UpdateFavoriteStar();
+        _hubPanel?.RefreshSpace();
     }
 
     private void OnFolderPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -658,6 +658,7 @@ public sealed partial class MainWindow : Window, IShellActions
             UpdateState();
             UpdateStatus();
             RefreshNavigationButtons();
+            TrySelectPendingSpace();
             if (e.PropertyName == nameof(FolderViewModel.State))
             {
                 ScheduleSidebarChildren();
@@ -730,6 +731,7 @@ public sealed partial class MainWindow : Window, IShellActions
                 RefreshNavigationButtons();
                 SyncSidebar();
                 UpdateFavoriteStar();
+                _hubPanel?.RefreshSpace();
             });
         }
     }
@@ -738,6 +740,7 @@ public sealed partial class MainWindow : Window, IShellActions
     {
         UpdateStatus();
         UpdateState();
+        TrySelectPendingSpace();
     });
 
     // File view --------------------------------------------------------------------------------------------------------
@@ -767,6 +770,7 @@ public sealed partial class MainWindow : Window, IShellActions
         UpdateStatus();
         UpdatePreview();
         RefreshCommandBar();
+        _hubPanel?.RefreshSpace();
     });
 
     /// <summary>The rename box closed: rename (Enter, Tab, click away) or leave the name alone (Esc).</summary>

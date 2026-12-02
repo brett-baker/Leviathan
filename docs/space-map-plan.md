@@ -16,6 +16,6 @@ Decisions (agreed with Brett, "go with your recommendations"):
 ## Slices
 
 - [x] 1. Picture: cushion shading, extension colours, legend strip (pure code in `SpaceMap.Core` / `ViewModels`, tests).
-- [ ] 2. The tab is the whole panel: recursive scan of the active pane's folder, follows navigation, status line, Rescan.
-- [ ] 3. Linked selection: list selection highlights the tile; a tile click selects in the list (navigating when needed); legend click highlights a type.
-- [ ] 4. Follow the active pane in split view; remove `SpaceMapWindow`, the Open space map button, and point Ctrl+Shift+M / the menu items at the tab; update spec and README.
+- [x] 2. The tab is the whole panel: recursive scan of the active pane's folder, follows navigation, status line, Rescan.
+- [x] 3. Linked selection: list selection highlights the tile; a tile click selects in the list (navigating when needed); legend click highlights a type.
+- [x] 4. Follow the active pane in split view; remove `SpaceMapWindow`, the Open space map button, and point Ctrl+Shift+M / the menu items at the tab; update spec and README.

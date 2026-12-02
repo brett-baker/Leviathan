@@ -517,25 +517,23 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
           <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="SpaceSummary" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Button Grid.Column="1" Content="Open space map" Click="OnOpenSpaceMapClick" />
+            <TextBlock x:Name="SpaceSummary" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Button x:Name="SpaceRescan" Grid.Column="1" Content="Rescan" Click="OnSpaceRescanClick" />
           </Grid>
-          <Grid Grid.Row="1" ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="3*" />
-              <ColumnDefinition Width="2*" />
-            </Grid.ColumnDefinitions>
-            <Grid x:Name="SpaceMapHost" MinHeight="80" SizeChanged="OnSpaceMapSizeChanged">
-              <Image AutomationProperties.Name="Space map. Each block is a file or folder sized by its use of space" x:Name="SpaceMapImage" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" PointerPressed="OnSpaceMapPressed" />
-            </Grid>
-            <ListView AutomationProperties.Name="Largest items" x:Name="SpaceItems" Grid.Column="1" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnSpaceItemClick" />
+          <Grid x:Name="SpaceMapHost" Grid.Row="1" MinHeight="80" SizeChanged="OnSpaceMapSizeChanged">
+            <Image AutomationProperties.Name="Space map. Each block is a file sized by its use of space, coloured by file type" x:Name="SpaceMapImage" Stretch="None" HorizontalAlignment="Left" VerticalAlignment="Top" PointerPressed="OnSpaceMapPressed" PointerMoved="OnSpaceMapMoved" />
+            <TextBlock x:Name="SpaceMessage" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
           </Grid>
+          <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
+            <StackPanel x:Name="SpaceLegend" Orientation="Horizontal" Spacing="4" />
+          </ScrollViewer>
         </Grid>
       </Grid>
     </Grid>
