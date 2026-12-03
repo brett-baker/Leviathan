@@ -180,13 +180,16 @@ public sealed partial class MainWindow
         var (list, flow) = second ? (FileList2, FlowList2) : (FileList, FlowList);
         if (flow.Visibility == Visibility.Visible)
         {
-            flow.EnsureVisible();
+            flow.RevealNearTop(RowsAboveClickedFile);
         }
         else
         {
-            list.EnsureVisible();
+            list.RevealNearTop(RowsAboveClickedFile);
         }
     });
+
+    // A file picked on the map is scrolled to this many rows below the top, so it is clear of the hub covering the bottom.
+    private const int RowsAboveClickedFile = 3;
 
     private void OnHubChevronClick(object sender, RoutedEventArgs e) => Run(CommandIds.HubToggle);
 
@@ -288,6 +291,17 @@ public sealed partial class MainWindow
                 panel.Height = HeightFor(hub);
                 break;
         }
+
+        SetListBottomInset(hub.IsOpen && hub.Placement == HubPlacement.Flyout ? HeightFor(hub) : 0);
+    }
+
+    // A flyout hub covers the bottom of the file lists; the extra room lets the last rows scroll up clear of it.
+    private void SetListBottomInset(double inset)
+    {
+        FileList.BottomInset = inset;
+        FileList2.BottomInset = inset;
+        FlowList.BottomInset = inset;
+        FlowList2.BottomInset = inset;
     }
 
     private double HeightFor(StatusHubModel hub) => Math.Max(120, BodyArea.ActualHeight * hub.HeightFraction);

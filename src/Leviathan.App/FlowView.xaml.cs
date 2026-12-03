@@ -234,6 +234,38 @@ public sealed partial class FlowView : UserControl
         }
     }
 
+    /// <summary>Room left under the last item, so a hub that covers the bottom of the view can be scrolled past (spec §16.1).</summary>
+    internal double BottomInset
+    {
+        get => Repeater.Margin.Bottom - 4;
+        set => Repeater.Margin = new Thickness(4, 4, 4, 4 + Math.Max(0, value));
+    }
+
+    /// <summary>Scrolls so the focused (or first selected) item sits about <paramref name="rowsAbove"/> rows below the top, as far as the view allows.</summary>
+    internal void RevealNearTop(int rowsAbove)
+    {
+        if (_tab is null || Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        var selected = _tab.Selection.SelectedEntries;
+        var target = _tab.Selection.Focus ?? (selected.Count > 0 ? selected[0].Location : null);
+        var index = target is null ? -1 : IndexOf(target);
+        if (index >= 0 && index < _tab.Items.Rows.Count)
+        {
+            var element = Repeater.GetOrCreateElement(index);
+            element.UpdateLayout();
+            var height = element.ActualSize.Y;
+            element.StartBringIntoView(new BringIntoViewOptions
+            {
+                AnimationDesired = false,
+                VerticalAlignmentRatio = 0,
+                TargetRect = new Windows.Foundation.Rect(0, -rowsAbove * height, element.ActualSize.X, (rowsAbove + 1) * height),
+            });
+        }
+    }
+
     private void Unhook()
     {
         if (_tab is null)

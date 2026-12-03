@@ -498,6 +498,35 @@ public sealed partial class DetailsGrid : UserControl
         }
     }
 
+    /// <summary>Room left under the last row, so a hub that covers the bottom of the list can be scrolled past (spec §16.1).</summary>
+    internal double BottomInset
+    {
+        get => Repeater.Margin.Bottom - 2;
+        set => Repeater.Margin = new Thickness(4, 2, 4, 2 + Math.Max(0, value));
+    }
+
+    /// <summary>Scrolls so the focused (or first selected) row sits <paramref name="rowsAbove"/> rows below the top, as far as the list allows.</summary>
+    internal void RevealNearTop(int rowsAbove)
+    {
+        if (_tab is null)
+        {
+            return;
+        }
+
+        var selected = _tab.Selection.SelectedEntries;
+        var target = _tab.Selection.Focus ?? (selected.Count > 0 ? selected[0].Location : null);
+        var rows = _tab.Items.Rows;
+        for (var i = 0; target is not null && i < rows.Count; i++)
+        {
+            if (rows[i].Location == target)
+            {
+                Scroller.UpdateLayout();
+                Scroller.ChangeView(null, Math.Max(0, i - rowsAbove) * GridRow.RowHeight, null, true);
+                return;
+            }
+        }
+    }
+
     private void ScrollToIndex(int index)
     {
         var top = index * GridRow.RowHeight;

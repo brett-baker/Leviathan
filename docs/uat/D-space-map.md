@@ -15,7 +15,7 @@
 |---|----|--------|
 | 1 | In a tab on `D:\Playbooks\uat`, press **Ctrl+Shift+M** (or right-click a folder → "Space map of this folder"). | The status hub slides up on its **Space** tab; the map fills in while the scan runs, and the line above it says "Scanning…". |
 | 2 | Look at the map. | One shaded "cushion" per file, sized by bytes; the 3 GiB disk image is by far the biggest. Each big file type has its own colour; the legend underneath lists them with size and share. |
-| 3 | Click a rectangle of a file in a subfolder. | The file list goes to that folder and selects the file and scrolls it into view; the rectangle is outlined. |
+| 3 | Click a rectangle of a file in a subfolder. | The file list goes to that folder and selects the file and scrolls it to three rows below the top of the list, clear of the hub; the rectangle is outlined. A file near the end of the list can still reach the top, because the list gets extra room under it while the hub is open. |
 | 4 | Click a file in the file list, then Ctrl+click or Shift+click more. | Each selected file's rectangle is outlined on the map (a selected folder outlines everything under it). |
 | 5 | Open a subfolder in the file list (double-click it). | The map zooms to that folder at once, with no new scan. Go up again: it zooms back out. |
 | 6 | Click an entry in the legend. | Every other type fades; click it again to bring them back. |
