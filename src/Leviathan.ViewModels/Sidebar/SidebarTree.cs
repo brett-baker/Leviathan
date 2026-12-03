@@ -636,9 +636,10 @@ public sealed class SidebarTree
     /// <summary>
     /// Follows the current folder (spec §7.2 rule 4): selects the entry for <paramref name="location"/>, expanding local folders
     /// on the way down. Network paths are followed only through nodes that are already loaded: following the view must never
-    /// start listing a share.
+    /// start listing a share. The exception is <paramref name="followNetwork"/>: the window passes true once the file view has listed
+    /// that very folder, so the share is known to answer and the tree opens the way down to it (a deep folder was otherwise never shown).
     /// </summary>
-    public async Task SyncAsync(LocationPath location, CancellationToken cancellationToken)
+    public async Task SyncAsync(LocationPath location, CancellationToken cancellationToken, bool followNetwork = false)
     {
         ArgumentNullException.ThrowIfNull(location);
         _revealed.RemoveWhere(r => !r.Contains(location));
@@ -668,7 +669,7 @@ public sealed class SidebarTree
         {
             if (!node.IsLoaded)
             {
-                if (location.IsNetwork || !node.CanExpand)
+                if ((location.IsNetwork && !followNetwork) || !node.CanExpand)
                 {
                     break;
                 }
@@ -685,7 +686,7 @@ public sealed class SidebarTree
             }
 
             var next = node.Children.FirstOrDefault(c => c.Location is { } l && l.Contains(location));
-            if (next is null && !location.IsNetwork)
+            if (next is null && (!location.IsNetwork || followNetwork))
             {
                 // The way down goes through a folder the tree does not list (a hidden one, such as AppData): it shows it while the
                 // view is inside it, as Explorer does, rather than stopping at the nearest visible parent.

@@ -661,6 +661,12 @@ public sealed partial class MainWindow : Window, IShellActions
             TrySelectPendingSpace();
             if (e.PropertyName == nameof(FolderViewModel.State))
             {
+                // The folder has listed, so the share answers: now the tree may open the way down to it (spec §7.2 rule 4).
+                if (_bound?.Folder.State is FolderLoadState.Loaded or FolderLoadState.Empty)
+                {
+                    SyncSidebar();
+                }
+
                 ScheduleSidebarChildren();
                 RememberServer();
             }
@@ -1013,16 +1019,16 @@ public sealed partial class MainWindow : Window, IShellActions
     {
         if (_bound is { } tab && _sidebar.Rows.Count > 0)
         {
-            _ = SyncSidebarAsync(tab.History.Current);
+            _ = SyncSidebarAsync(tab.History.Current, tab.Folder.State is FolderLoadState.Loaded or FolderLoadState.Empty);
         }
     }
 
-    private async Task SyncSidebarAsync(Core.Paths.LocationPath location)
+    private async Task SyncSidebarAsync(Core.Paths.LocationPath location, bool followNetwork)
     {
         try
         {
             using var scope = UiTrace.Begin("Sidebar.Sync");
-            await _sidebar.SyncAsync(location, _closing.Token);
+            await _sidebar.SyncAsync(location, _closing.Token, followNetwork);
         }
         catch (OperationCanceledException)
         {

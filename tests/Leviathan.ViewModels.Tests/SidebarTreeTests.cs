@@ -395,6 +395,19 @@ public sealed class SidebarTreeTests
     }
 
     [Fact]
+    public async Task Sync_OnANetworkPathTheViewHasListed_OpensTheWayDownAndSelectsTheFolder()
+    {
+        var (tree, source, _) = Make();
+        source.Folders[@"\\nas\data"] = ["media"];
+        source.Folders[@"\\nas\data\media"] = ["inbox"];
+
+        await tree.SyncAsync(P(@"\\nas\data\media\inbox"), CancellationToken.None, followNetwork: true);
+
+        Assert.Equal("inbox", tree.Selected!.Title);
+        Assert.True(Row(tree, "media").IsExpanded);
+    }
+
+    [Fact]
     public async Task Sync_OutsideEveryPlace_ClearsTheSelection()
     {
         var (tree, _, _) = Make();
