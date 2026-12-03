@@ -1219,6 +1219,7 @@ public sealed partial class MainWindow : Window, IShellActions
         UiTrace.Mark($"window closed (tabs: {_viewModel.Tabs.Tabs.Count})");
         // A closed window throws on Content and AppWindow; layout events can still arrive during teardown.
         _closed = true;
+        _hubPanel?.ShutDownSpace();
         TabsView.LayoutUpdated -= OnTabsLayoutUpdated;
         App.StallsChanged -= OnStallsChanged;
         App.Host.CloudFoldersChanged -= OnCloudFoldersChanged;

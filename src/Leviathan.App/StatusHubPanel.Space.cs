@@ -47,6 +47,16 @@ internal sealed partial class StatusHubPanel
     /// <summary>A rectangle of the map was clicked: select that item in the file view.</summary>
     internal event EventHandler<SpaceChoice>? SpaceItemChosen;
 
+    private bool _spaceShutDown;
+
+    /// <summary>The window is closing: stop the timer and the scan, and ignore anything still queued (a tick after teardown throws on <c>ActualWidth</c>).</summary>
+    internal void ShutDownSpace()
+    {
+        _spaceShutDown = true;
+        _spaceTimer?.Stop();
+        StopSpaceScan();
+    }
+
     private void SyncSpaceTimer()
     {
         var visible = _model.IsOpen && _model.Tab == HubTab.Space;
@@ -121,7 +131,7 @@ internal sealed partial class StatusHubPanel
     /// <summary>Redraws the tab if the folder, the selection, the scan or the size changed since it was last drawn. Cheap when nothing did.</summary>
     internal void RefreshSpace()
     {
-        if (!_ready || !_model.IsOpen || _model.Tab != HubTab.Space)
+        if (_spaceShutDown || !_ready || !_model.IsOpen || _model.Tab != HubTab.Space)
         {
             return;
         }
@@ -134,8 +144,19 @@ internal sealed partial class StatusHubPanel
             return;
         }
 
-        var width = (int)SpaceMapHost.ActualWidth;
-        var height = (int)SpaceMapHost.ActualHeight;
+        int width, height;
+        try
+        {
+            width = (int)SpaceMapHost.ActualWidth;
+            height = (int)SpaceMapHost.ActualHeight;
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            // The window is being torn down.
+            ShutDownSpace();
+            return;
+        }
+
         if (width < 40 || height < 40)
         {
             return;
@@ -169,7 +190,7 @@ internal sealed partial class StatusHubPanel
             DispatcherQueue.TryEnqueue(() =>
             {
                 Volatile.Write(ref _spaceBuilding, 0);
-                if (!task.IsFaulted && session == _spaceSession)
+                if (!_spaceShutDown && !task.IsFaulted && session == _spaceSession)
                 {
                     ApplySpaceFrame(task.Result, width, height, dark);
                 }
