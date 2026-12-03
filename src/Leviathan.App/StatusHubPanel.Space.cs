@@ -15,7 +15,8 @@ namespace Leviathan.App;
 /// <summary>What the Space tab needs to know about the file view: the folder shown and the item selected in it.</summary>
 /// <param name="Folder">The folder the active pane shows.</param>
 /// <param name="SelectedPath">The one item selected there, or null when none or several are.</param>
-internal sealed record SpaceTabSource(LocationPath Folder, string? SelectedPath);
+/// <param name="SelectedPaths">Every item selected there.</param>
+internal sealed record SpaceTabSource(LocationPath Folder, string? SelectedPath, IReadOnlyList<string> SelectedPaths);
 
 /// <summary>A rectangle of the map was clicked.</summary>
 /// <param name="Path">The file, or the folder whose small items the rectangle stands for.</param>
@@ -149,7 +150,7 @@ internal sealed partial class StatusHubPanel
         var session = _spaceSession!;
         var progress = session.Progress;
         var dark = ActualTheme == ElementTheme.Dark;
-        var stamp = $"{folderPath}|{source.SelectedPath}|{width}x{height}|{progress.Files}|{progress.FoldersListed}|{progress.IsComplete}|{_spaceHighlight}|{dark}";
+        var stamp = $"{folderPath}|{string.Join('|', source.SelectedPaths)}|{width}x{height}|{progress.Files}|{progress.FoldersListed}|{progress.IsComplete}|{_spaceHighlight}|{dark}";
         if (stamp == _spaceStamp)
         {
             return;
@@ -162,7 +163,7 @@ internal sealed partial class StatusHubPanel
         }
 
         _spaceStamp = stamp;
-        var state = new SpaceMapState(session.Root, ColorMode.Extension, 0, null, new HashSet<SpaceNode>(), false, folderPath, source.SelectedPath);
+        var state = new SpaceMapState(session.Root, ColorMode.Extension, 0, null, new HashSet<SpaceNode>(), false, folderPath, source.SelectedPath, source.SelectedPaths);
         _ = Task.Run(() => SpaceMapFrames.Build(session, state, width, height, DateTimeOffset.UtcNow)).ContinueWith(task =>
         {
             DispatcherQueue.TryEnqueue(() =>
@@ -188,10 +189,9 @@ internal sealed partial class StatusHubPanel
         SpaceMessage.Visibility = Visibility.Collapsed;
         SpaceRescan.IsEnabled = true;
         SpaceSummary.Text = frame.Status;
-        var selected = frame.Selected is null ? null : SpaceMapFrames.TileOf(frame, frame.Selected);
         using (UiTrace.Begin("SpaceTab.Render"))
         {
-            SpaceMapImage.Source = TreemapBitmap.Render(frame.Tiles, ColorMode.Extension, width, height, dark, selected, _spaceHighlight);
+            SpaceMapImage.Source = TreemapBitmap.Render(frame.Tiles, ColorMode.Extension, width, height, dark, frame.Marked, _spaceHighlight);
         }
 
         BuildSpaceLegend(frame.Legend);

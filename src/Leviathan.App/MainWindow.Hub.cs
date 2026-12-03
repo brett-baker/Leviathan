@@ -110,7 +110,7 @@ public sealed partial class MainWindow
             panel.UndoRequested += (_, _) => Run(CommandIds.EditUndo);
             panel.ExportRequested += async (_, export) => await ExportActivityAsync(export.Text, export.Extension);
             panel.SpaceSource = () => _bound is { } shown
-                ? new SpaceTabSource(shown.History.Current, shown.Selection.SelectedEntries is { Count: 1 } one ? one[0].Location.ToString() : null)
+                ? new SpaceTabSource(shown.History.Current, shown.Selection.SelectedEntries is { Count: 1 } one ? one[0].Location.ToString() : null, [.. shown.Selection.SelectedEntries.Select(e => e.Location.ToString())])
                 : null;
             panel.SpaceItemChosen += (_, choice) => OnSpaceItemChosen(choice);
             ApplyHubPlacement();
@@ -157,11 +157,12 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (_pendingSpaceSelect is { } wanted && tab.Items.Rows.FirstOrDefault(r => r.Location == wanted) is { } row)
+        if (_pendingSpaceSelect is { } wanted && tab.Items.Rows.FirstOrDefault(r => string.Equals(r.Location.ToString(), wanted.ToString(), StringComparison.OrdinalIgnoreCase)) is { } row)
         {
             _pendingSpaceFolder = _pendingSpaceSelect = null;
             tab.Selection.Click(row);
             FocusFiles();
+            RevealSelection();
             return;
         }
 
@@ -171,6 +172,21 @@ public sealed partial class MainWindow
             _pendingSpaceFolder = _pendingSpaceSelect = null;
         }
     }
+
+    // The grid only scrolls to the selection while it has focus, and focus arrives just after the click, so ask it to scroll once the layout is done.
+    private void RevealSelection() => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+    {
+        var second = _viewModel.Tabs.Selected is { FocusedPane: 1, IsSplit: true };
+        var (list, flow) = second ? (FileList2, FlowList2) : (FileList, FlowList);
+        if (flow.Visibility == Visibility.Visible)
+        {
+            flow.EnsureVisible();
+        }
+        else
+        {
+            list.EnsureVisible();
+        }
+    });
 
     private void OnHubChevronClick(object sender, RoutedEventArgs e) => Run(CommandIds.HubToggle);
 

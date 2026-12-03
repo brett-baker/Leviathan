@@ -198,6 +198,29 @@ public sealed class SpaceMapFrameTests
     }
 
     [Fact]
+    public async Task Frame_WithSeveralSelectedPaths_MarksEachTile()
+    {
+        using var session = await ScanAsync();
+        var state = State(session, mode: ColorMode.Extension) with { ZoomPath = @"D:\data\movies", SelectedPaths = [@"D:\data\movies\a.mkv", @"d:\DATA\movies\b.mkv"] };
+
+        var frame = SpaceMapFrames.Build(session, state, 800, 600, Now);
+
+        Assert.Equal(2, frame.Marked!.Count);
+    }
+
+    [Fact]
+    public async Task Frame_WithASelectedFolder_MarksEveryTileUnderIt()
+    {
+        using var session = await ScanAsync();
+        var state = State(session, mode: ColorMode.Extension) with { SelectedPaths = [@"D:\data\movies"] };
+
+        var frame = SpaceMapFrames.Build(session, state, 800, 600, Now);
+
+        Assert.True(frame.Marked!.Count >= 2);
+        Assert.All(frame.Marked, t => Assert.StartsWith(@"D:\data\movies", t.Node.FullPath, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task Frame_WithAZoomPathNotScannedYet_ShowsTheRoot()
     {
         using var session = await ScanAsync();

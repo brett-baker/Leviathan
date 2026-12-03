@@ -13,7 +13,8 @@ namespace Leviathan.ViewModels.SpaceMap;
 /// <param name="LegendByExtension">True to list the legend by extension instead of by kind.</param>
 /// <param name="ZoomPath">When set, the folder to zoom into by path (the status hub follows the folder shown in the file view); it wins over <paramref name="Zoom"/> when the scan has reached it.</param>
 /// <param name="SelectedPath">When set, the item to mark by path (the one selected in the file view); it wins over <paramref name="Selected"/> when the scan has reached it.</param>
-public sealed record SpaceMapState(SpaceNode Zoom, ColorMode Mode, long MinBytes, SpaceNode? Selected, IReadOnlySet<SpaceNode> Expanded, bool LegendByExtension = false, string? ZoomPath = null, string? SelectedPath = null);
+/// <param name="SelectedPaths">Every item selected in the file view; the map outlines each one (a selected folder outlines everything under it).</param>
+public sealed record SpaceMapState(SpaceNode Zoom, ColorMode Mode, long MinBytes, SpaceNode? Selected, IReadOnlySet<SpaceNode> Expanded, bool LegendByExtension = false, string? ZoomPath = null, string? SelectedPath = null, IReadOnlyList<string>? SelectedPaths = null);
 
 /// <summary>One rectangle of the drawn map with the colour group it belongs to.</summary>
 /// <param name="Tile">The rectangle and what it shows.</param>
@@ -43,7 +44,8 @@ public sealed record SpaceRow(SpaceNode Node, int Depth, string Name, string Siz
 /// <param name="Status">One line about the scan and the selection.</param>
 /// <param name="Zoom">The folder the map shows.</param>
 /// <param name="Selected">The item marked, when it is on the map.</param>
-public sealed record SpaceMapFrame(IReadOnlyList<MapTile> Tiles, IReadOnlyList<SpaceRow> Rows, IReadOnlyList<LegendEntry> Legend, SpaceScanProgress Progress, string Title, string Status, SpaceNode? Zoom = null, SpaceNode? Selected = null);
+/// <param name="Marked">The tiles of every selected item, to outline.</param>
+public sealed record SpaceMapFrame(IReadOnlyList<MapTile> Tiles, IReadOnlyList<SpaceRow> Rows, IReadOnlyList<LegendEntry> Legend, SpaceScanProgress Progress, string Title, string Status, SpaceNode? Zoom = null, SpaceNode? Selected = null, IReadOnlyList<TreemapTile>? Marked = null);
 
 /// <summary>Builds a <see cref="SpaceMapFrame"/> from a scan (spec §14). A pure function of the scan and the state, so it can run on a pool thread and be tested.</summary>
 public static class SpaceMapFrames
@@ -70,8 +72,33 @@ public static class SpaceMapFrames
             var rows = new List<SpaceRow>();
             AddRows(zoom, 0, state, rows);
             var legend = ranking?.Legend ?? SpaceColors.Legend(zoom, state.Mode, now, state.LegendByExtension);
-            return new SpaceMapFrame(tiles, rows, legend, progress, TitleOf(zoom), StatusOf(zoom, progress, selected), zoom, selected);
+            return new SpaceMapFrame(tiles, rows, legend, progress, TitleOf(zoom), StatusOf(zoom, progress, selected), zoom, selected, MarkedTiles(tiles, state));
         });
+    }
+
+    // A tile is marked when its file, or any folder above it, is among the selected paths.
+    private static List<TreemapTile> MarkedTiles(List<MapTile> tiles, SpaceMapState state)
+    {
+        var marked = new List<TreemapTile>();
+        if (state.SelectedPaths is not { Count: > 0 } paths)
+        {
+            return marked;
+        }
+
+        var wanted = new HashSet<string>(paths.Select(p => p.TrimEnd(Separator)), StringComparer.OrdinalIgnoreCase);
+        foreach (var tile in tiles)
+        {
+            for (var node = tile.Tile.Node; node is not null; node = node.Parent)
+            {
+                if (wanted.Contains(node.FullPath.TrimEnd(Separator)))
+                {
+                    marked.Add(tile.Tile);
+                    break;
+                }
+            }
+        }
+
+        return marked;
     }
 
     /// <summary>The node at <paramref name="path"/> below <paramref name="root"/>, or null when the path is outside the scan or not scanned yet. Names are compared without regard to case, as Windows does.</summary>

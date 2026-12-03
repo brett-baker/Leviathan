@@ -26,11 +26,11 @@ internal static class TreemapBitmap
     }
 
     /// <summary>Draws <paramref name="frame"/> into a new bitmap of the given size, with <paramref name="selected"/> outlined.</summary>
-    public static WriteableBitmap Render(SpaceMapFrame frame, ColorMode mode, int width, int height, bool dark, TreemapTile? selected) =>
+    public static WriteableBitmap Render(SpaceMapFrame frame, ColorMode mode, int width, int height, bool dark, IReadOnlyList<TreemapTile>? selected) =>
         Render(frame.Tiles, mode, width, height, dark, selected);
 
     /// <summary>Draws <paramref name="tiles"/> into a new bitmap of the given size, with <paramref name="selected"/> outlined.</summary>
-    public static WriteableBitmap Render(IReadOnlyList<MapTile> tiles, ColorMode mode, int width, int height, bool dark, TreemapTile? selected, int? highlightCategory = null)
+    public static WriteableBitmap Render(IReadOnlyList<MapTile> tiles, ColorMode mode, int width, int height, bool dark, IReadOnlyList<TreemapTile>? selected, int? highlightCategory = null)
     {
         var bitmap = new WriteableBitmap(width, height);
         var pixels = new byte[width * height * 4];
@@ -48,9 +48,9 @@ internal static class TreemapBitmap
             Fill(pixels, width, height, mapTile.Tile.Bounds, ColourOf(mode, mapTile.Category), faded, background);
         }
 
-        if (selected is not null)
+        foreach (var tile in selected ?? [])
         {
-            Outline(pixels, width, height, selected.Bounds, dark);
+            Outline(pixels, width, height, tile.Bounds, dark);
         }
 
         using (var stream = bitmap.PixelBuffer.AsStream())
