@@ -269,6 +269,14 @@
         </SelectorBar>
         </ScrollViewer>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <!-- Beside the pin, so the full settings are one click away however long the quick list gets. -->
+          <Button x:Name="AllSettingsButton" Padding="10,4" Margin="0,0,6,0" MinHeight="0" Click="OnAllSettingsClick" Visibility="Collapsed"
+                  AutomationProperties.Name="All settings" ToolTipService.ToolTip="Open all settings">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <FontIcon Glyph="&#xE713;" FontSize="14" />
+              <TextBlock Text="All settings" />
+            </StackPanel>
+          </Button>
           <ToggleButton x:Name="PinButton" Width="32" Height="32" Padding="0" Background="Transparent" BorderThickness="0"
                         Click="OnPinClick" AutomationProperties.Name="Keep open"
                         ToolTipService.ToolTip="Keep open: stays up until you close it" />
@@ -490,38 +498,35 @@
         </ScrollViewer>
         <ScrollViewer x:Name="QuickSettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="4" Padding="0,0,8,8">
-            <TextBlock Text="How much runs at once" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="1,4,0,2" />
-            <local:SettingCard Glyph="&#xE9D2;" Title="Copies, moves and deletes" Description="All together, on every drive."
+            <local:SettingCard x:Name="RunningCard" CanRemove="True" Glyph="&#xE9D2;" Title="Copies, moves and deletes" Description="All together, on every drive."
                                Info="More at once is not faster when they use the same disk or network. Extra jobs wait their turn.">
               <NumberBox x:Name="RunningBox" Minimum="1" Maximum="16" SpinButtonPlacementMode="Compact" SmallChange="1" Width="120"
                          ValueChanged="OnQuickNumberChanged" AutomationProperties.Name="Copies, moves and deletes at once" />
             </local:SettingCard>
-            <local:SettingCard Glyph="&#xE8CE;" Title="On one drive or share" Description="One at a time is kindest to a NAS."
+            <local:SettingCard x:Name="PerDeviceCard" CanRemove="True" Glyph="&#xE8CE;" Title="On one drive or share" Description="One at a time is kindest to a NAS."
                                Info="One stream is fastest for a hard disk or a NAS. Two or more can help a fast SSD or a 10 GbE link.">
               <NumberBox x:Name="PerDeviceBox" Minimum="1" Maximum="4" SpinButtonPlacementMode="Compact" SmallChange="1" Width="120"
                          ValueChanged="OnQuickNumberChanged" AutomationProperties.Name="At once on one drive or share" />
             </local:SettingCard>
-            <local:SettingCard Glyph="&#xE9F5;" Title="Background work" Description="Folder sizes, thumbnails and the like."
+            <local:SettingCard x:Name="BackgroundCard" CanRemove="True" Glyph="&#xE9F5;" Title="Background work" Description="Folder sizes, thumbnails and the like."
                                Info="These run quietly beside your own work. A low number keeps the file list quick.">
               <NumberBox x:Name="BackgroundBox" Minimum="1" Maximum="8" SpinButtonPlacementMode="Compact" SmallChange="1" Width="120"
                          ValueChanged="OnQuickNumberChanged" AutomationProperties.Name="Background jobs at once" />
             </local:SettingCard>
-            <TextBlock Text="On network drives" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="1,14,0,2" />
-            <local:SettingCard Glyph="&#xE8B7;" Title="Count the size of folders" Description="Folders on shares get a size, or stay empty."
+            <local:SettingCard x:Name="NetworkSizesCard" CanRemove="True" Glyph="&#xE8B7;" Title="Count the size of folders" Description="Folders on shares get a size, or stay empty."
                                Info="Each folder means walking the whole share. Turn off to spare a slow NAS.">
               <ToggleSwitch x:Name="NetworkSizesSwitch" Toggled="OnQuickToggled" AutomationProperties.Name="Count the size of folders" />
             </local:SettingCard>
-            <local:SettingCard Glyph="&#xEB9F;" Title="Make thumbnails of files" Description="Pictures and videos on shares show a preview, or an icon."
+            <local:SettingCard x:Name="NetworkThumbsCard" CanRemove="True" Glyph="&#xEB9F;" Title="Make thumbnails of files" Description="Pictures and videos on shares show a preview, or an icon."
                                Info="Each thumbnail means reading the file over the network.">
               <ToggleSwitch x:Name="NetworkThumbsSwitch" Toggled="OnQuickToggled" AutomationProperties.Name="Make thumbnails of files" />
             </local:SettingCard>
-            <TextBlock Text="Copy speed" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="1,14,0,2" />
-            <local:SettingCard Glyph="&#xEC4A;" Title="Limit for all copies and moves" Description="Megabytes per second; 0 means no limit."
+            <local:SettingCard x:Name="BandwidthCard" CanRemove="True" Glyph="&#xEC4A;" Title="Limit for all copies and moves" Description="Megabytes per second; 0 means no limit."
                                Info="Leaves room on the network for everything else. The slowest limit that applies wins. A gigabit link carries about 110 MB per second.">
               <NumberBox x:Name="BandwidthBox" Minimum="0" Maximum="100000" SpinButtonPlacementMode="Compact" SmallChange="10" Width="120"
                          ValueChanged="OnQuickSpeedChanged" AutomationProperties.Name="Speed limit in MB per second" />
             </local:SettingCard>
-            <local:SettingCard Glyph="&#xE823;" Title="A different limit at set times" Description="For example a lower limit in the day and none at night."
+            <local:SettingCard x:Name="ScheduleCard" CanRemove="True" Glyph="&#xE823;" Title="A different limit at set times" Description="For example a lower limit in the day and none at night."
                                Info="A window that ends earlier than it starts runs past midnight.">
               <ToggleSwitch x:Name="ScheduleSwitch" Toggled="OnQuickSpeedToggled" AutomationProperties.Name="A different limit at set times" />
             </local:SettingCard>
@@ -533,8 +538,7 @@
                            ValueChanged="OnQuickSpeedChanged" />
               </StackPanel>
             </local:SettingCard>
-            <TextBlock Text="Safety" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="1,14,0,2" />
-            <local:SettingCard Glyph="&#xE73E;" Title="Check copies against the original" Description="Read the copy back to make sure it matches."
+            <local:SettingCard x:Name="VerifyCard" CanRemove="True" Glyph="&#xE73E;" Title="Check copies against the original" Description="Read the copy back to make sure it matches."
                                Info="Recommended checks every move, and every copy to or from a share. 'Every file in full' checks all of them. 'Moves only' skips the check for copies; moves are always checked before the source is deleted.">
               <ComboBox x:Name="VerifyBox" SelectionChanged="OnVerifyChanged" Width="280">
                 <ComboBoxItem Content="Moves and network copies (recommended)" Tag="Default" />
@@ -542,7 +546,15 @@
                 <ComboBoxItem Content="Moves only" Tag="Off" />
               </ComboBox>
             </local:SettingCard>
-            <HyperlinkButton Content="All settings…" Click="OnAllSettingsClick" Padding="0" Margin="0,8,0,0" />
+            <TextBlock x:Name="QuickEmptyText" TextWrapping="Wrap" Margin="1,4,0,2" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="Nothing here yet. Add the settings you change often, or open All settings beside the pin." />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+              <Button x:Name="AddQuickButton" Content="Add a setting">
+                <Button.Flyout>
+                  <MenuFlyout x:Name="AddQuickMenu" Opening="OnAddQuickMenuOpening" />
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
         <Grid x:Name="SpacePage" Margin="4,8,0,0" RowSpacing="6" Visibility="Collapsed">

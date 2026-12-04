@@ -266,7 +266,7 @@ internal sealed partial class StatusHubPanel : UserControl
             NetworkThumbsSwitch.IsOn = performance.ThumbnailsOnNetwork;
             BandwidthBox.Value = performance.BandwidthMBps;
             ScheduleSwitch.IsOn = performance.ScheduleEnabled;
-            ScheduleGrid.Visibility = performance.ScheduleEnabled ? Visibility.Visible : Visibility.Collapsed;
+            ApplyQuickChoice(performance.ScheduleEnabled);
             ScheduleFromPicker.SelectedTime = performance.ScheduleFrom;
             ScheduleToPicker.SelectedTime = performance.ScheduleTo;
             ScheduleBox.Value = performance.ScheduleMBps;
@@ -359,6 +359,85 @@ internal sealed partial class StatusHubPanel : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // The change still applies for this run; the file could not be written.
+        }
+    }
+
+    private (string Id, SettingCard Card)[]? _quickCards;
+
+    private (string Id, SettingCard Card)[] QuickCards => _quickCards ??= CreateQuickCards();
+
+    private (string Id, SettingCard Card)[] CreateQuickCards()
+    {
+        var cards = new (string, SettingCard)[]
+        {
+            ("running", RunningCard), ("perDevice", PerDeviceCard), ("background", BackgroundCard), ("networkSizes", NetworkSizesCard),
+            ("networkThumbs", NetworkThumbsCard), ("bandwidth", BandwidthCard), ("schedule", ScheduleCard), ("verify", VerifyCard),
+        };
+        foreach (var (id, card) in cards)
+        {
+            card.RemoveRequested += async (_, _) => await ChooseQuickAsync(ids => Leviathan.ViewModels.Settings.QuickSettingsCatalog.Remove(ids, id));
+        }
+
+        return cards;
+    }
+
+    /// <summary>Shows the cards the user chose, in the order they added them, and nothing else (spec §16.1).</summary>
+    private void ApplyQuickChoice(bool scheduleOn)
+    {
+        var chosen = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Known(App.Host.Settings.Current.Quick.Ids);
+        var panel = (StackPanel)QuickSettingsPage.Content;
+        var index = 0;
+        foreach (var id in chosen)
+        {
+            var card = QuickCards.First(c => c.Id == id).Card;
+            panel.Children.Remove(card);
+            panel.Children.Insert(index++, card);
+            if (id == "schedule")
+            {
+                // The hours of the schedule belong right under its switch.
+                panel.Children.Remove(ScheduleGrid);
+                panel.Children.Insert(index++, ScheduleGrid);
+            }
+        }
+
+        foreach (var (id, card) in QuickCards)
+        {
+            card.Visibility = chosen.Contains(id) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        ScheduleGrid.Visibility = chosen.Contains("schedule") && scheduleOn ? Visibility.Visible : Visibility.Collapsed;
+        QuickEmptyText.Visibility = chosen.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        AddQuickButton.IsEnabled = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Available(chosen).Count > 0;
+    }
+
+    private void OnAddQuickMenuOpening(object? sender, object e)
+    {
+        AddQuickMenu.Items.Clear();
+        string? group = null;
+        foreach (var setting in Leviathan.ViewModels.Settings.QuickSettingsCatalog.Available(App.Host.Settings.Current.Quick.Ids))
+        {
+            if (group is not null && group != setting.Group)
+            {
+                AddQuickMenu.Items.Add(new MenuFlyoutSeparator());
+            }
+
+            group = setting.Group;
+            var item = new MenuFlyoutItem { Text = setting.Title };
+            var id = setting.Id;
+            item.Click += async (_, _) => await ChooseQuickAsync(ids => Leviathan.ViewModels.Settings.QuickSettingsCatalog.Add(ids, id));
+            AddQuickMenu.Items.Add(item);
+        }
+    }
+
+    private static async Task ChooseQuickAsync(Func<IReadOnlyList<string>, IReadOnlyList<string>> change)
+    {
+        try
+        {
+            await App.Host.Settings.UpdateAsync(s => s with { Quick = new Leviathan.ViewModels.Settings.QuickSettingsChoice { Ids = change(s.Quick.Ids) } }, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The choice still applies for this run; the file could not be written.
         }
     }
 
@@ -911,6 +990,7 @@ internal sealed partial class StatusHubPanel : UserControl
 
             BackgroundPage.Visibility = Show(HubTab.Background);
             QuickSettingsPage.Visibility = Show(HubTab.QuickSettings);
+            AllSettingsButton.Visibility = Show(HubTab.QuickSettings);
             SpacePage.Visibility = Show(HubTab.Space);
             SyncSpaceTimer();
             PinButton.IsChecked = _model.IsPinned;

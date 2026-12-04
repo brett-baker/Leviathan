@@ -406,6 +406,9 @@ public sealed record AppSettings
     /// <summary>What runs at once and what is done over the network (the Quick settings tab).</summary>
     public PerformanceSettings Performance { get; init; } = new();
 
+    /// <summary>The settings the user put on the status hub's Quick settings tab.</summary>
+    public QuickSettingsChoice Quick { get; init; } = new();
+
     /// <summary>The colour tags, in order (spec §11.1).</summary>
     public TagSettings Tags { get; init; } = new();
 

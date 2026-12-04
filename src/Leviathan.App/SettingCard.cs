@@ -16,6 +16,7 @@ internal sealed partial class SettingCard : ContentControl
     public static readonly DependencyProperty InfoProperty = Property(nameof(Info));
     public static readonly DependencyProperty AdviceProperty = Property(nameof(Advice));
     public static readonly DependencyProperty GlyphProperty = Property(nameof(Glyph));
+    public static readonly DependencyProperty CanRemoveProperty = DependencyProperty.Register(nameof(CanRemove), typeof(bool), typeof(SettingCard), new PropertyMetadata(false, OnChanged));
     public static readonly DependencyProperty StackedProperty = DependencyProperty.Register(nameof(Stacked), typeof(bool), typeof(SettingCard), new PropertyMetadata(false, OnChanged));
 
     private const string TemplateXaml = """
@@ -28,6 +29,7 @@ internal sealed partial class SettingCard : ContentControl
                 <ColumnDefinition x:Name="IconColumn" Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="RemoveColumn" Width="0" />
               </Grid.ColumnDefinitions>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -43,6 +45,10 @@ internal sealed partial class SettingCard : ContentControl
                 <TextBlock x:Name="AdvicePart" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
               </StackPanel>
               <ContentPresenter x:Name="ControlPart" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Content="{TemplateBinding Content}" />
+              <Button x:Name="RemovePart" Grid.Column="3" Width="28" Height="28" Padding="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                      Visibility="Collapsed" AutomationProperties.Name="Remove from Quick settings" ToolTipService.ToolTip="Remove from Quick settings">
+                <FontIcon Glyph="&#xE711;" FontSize="12" />
+              </Button>
             </Grid>
           </Border>
         </ControlTemplate>
@@ -55,6 +61,8 @@ internal sealed partial class SettingCard : ContentControl
     private FontIcon? _info;
     private ContentPresenter? _control;
     private ColumnDefinition? _iconColumn;
+    private ColumnDefinition? _removeColumn;
+    private Button? _remove;
 
     public SettingCard()
     {
@@ -78,6 +86,12 @@ internal sealed partial class SettingCard : ContentControl
     /// <summary>A Segoe Fluent glyph drawn at the left; the column is left out when empty.</summary>
     public string Glyph { get => (string)GetValue(GlyphProperty); set => SetValue(GlyphProperty, value); }
 
+    /// <summary>True to show a cross at the right that raises <see cref="RemoveRequested"/> (a setting on the Quick settings tab).</summary>
+    public bool CanRemove { get => (bool)GetValue(CanRemoveProperty); set => SetValue(CanRemoveProperty, value); }
+
+    /// <summary>The user clicked the cross.</summary>
+    public event EventHandler? RemoveRequested;
+
     /// <summary>True to put the control under the text, across the card, instead of beside it.</summary>
     public bool Stacked { get => (bool)GetValue(StackedProperty); set => SetValue(StackedProperty, value); }
 
@@ -91,6 +105,12 @@ internal sealed partial class SettingCard : ContentControl
         _info = GetTemplateChild("InfoPart") as FontIcon;
         _control = GetTemplateChild("ControlPart") as ContentPresenter;
         _iconColumn = GetTemplateChild("IconColumn") as ColumnDefinition;
+        _removeColumn = GetTemplateChild("RemoveColumn") as ColumnDefinition;
+        if (GetTemplateChild("RemovePart") is Button remove && !ReferenceEquals(remove, _remove))
+        {
+            _remove = remove;
+            remove.Click += (_, _) => RemoveRequested?.Invoke(this, EventArgs.Empty);
+        }
         Refresh();
     }
 
@@ -120,6 +140,12 @@ internal sealed partial class SettingCard : ContentControl
         {
             _info.Visibility = Info.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             ToolTipService.SetToolTip(_info, Info.Length > 0 ? Info : null);
+        }
+
+        if (_remove is not null && _removeColumn is not null)
+        {
+            _remove.Visibility = CanRemove ? Visibility.Visible : Visibility.Collapsed;
+            _removeColumn.Width = CanRemove ? GridLength.Auto : new GridLength(0);
         }
 
         if (_control is not null)
