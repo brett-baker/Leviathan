@@ -305,11 +305,16 @@ public sealed class ConflictTests
         var waiting = host.Snapshot(host.Scheduler.Find(job.Id)!);
         Assert.Equal(10, waiting.BytesTotal);
         Assert.Equal(5, waiting.BytesDone);
+        Assert.Equal(3, waiting.ItemsTotal);
+        Assert.Equal(2, waiting.ItemsDone);
 
         host.AnswerConflicts(job.Id, Asked(host, job.Id)!.Id, new ConflictAnswer(ConflictPolicy.Replace));
         Assert.True(await UntilAsync(() => host.Scheduler.Find(job.Id)!.IsFinished));
         var done = host.Snapshot(host.Scheduler.Find(job.Id)!);
         Assert.Equal(done.BytesTotal, done.BytesDone);
+        Assert.Equal(10, done.BytesTotal);
+        Assert.Equal(3, done.ItemsTotal);
+        Assert.Equal(3, done.ItemsDone);
     }
 
     [Fact]

@@ -98,7 +98,8 @@ public sealed class CopyMoveExecutor : IJobExecutor
         var deferred = _plans.TryLoad(DeferredId(plan.JobId));
         var deferredSources = deferred?.Items.Where(i => i.Steps.Any(st => st.Clash)).Select(i => i.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var clashBytes = deferred is null ? 0 : deferred.Items.SelectMany(i => i.Steps).Where(st => st.Clash && st.Op == PlanOp.CopyFile).Sum(st => st.Size);
-        var first = await RunPlanAsync(context, plan, request, destination, deferredSources, cancellationToken, 0, clashBytes).ConfigureAwait(false);
+        var clashItems = deferredSources?.Count ?? 0;
+        var first = await RunPlanAsync(context, plan, request, destination, deferredSources, cancellationToken, 0, clashBytes, 0, clashItems).ConfigureAwait(false);
         if (first.Stopped is { } stopped)
         {
             return stopped;
@@ -113,7 +114,7 @@ public sealed class CopyMoveExecutor : IJobExecutor
             var answer = await context.AskConflictsAsync([.. clashes.Take(MaxListedClashes)], clashes.Count, cancellationToken).ConfigureAwait(false);
             var second = await Task.Run(() => _planner.ResolveClashes(OnlyClashes(deferred), answer, cancellationToken), cancellationToken).ConfigureAwait(false);
             _journal.Delete(second.JobId);
-            var rest = await RunPlanAsync(context, second, request, destination, null, cancellationToken, plan.BytesTotal, Math.Max(0, clashBytes - second.BytesTotal)).ConfigureAwait(false);
+            var rest = await RunPlanAsync(context, second, request, destination, null, cancellationToken, plan.BytesTotal, Math.Max(0, clashBytes - second.BytesTotal), plan.Items.Count, Math.Max(0, clashItems - second.Items.Count)).ConfigureAwait(false);
             if (rest.Stopped is { } stoppedLater)
             {
                 return stoppedLater;
@@ -135,11 +136,11 @@ public sealed class CopyMoveExecutor : IJobExecutor
     private sealed record PhaseResult(JobOutcome? Stopped, List<string> Failures);
 
     /// <summary>Runs every item of <paramref name="plan"/> in order, resuming from its journal. <paramref name="deferredSources"/> are items whose clashes are asked about later, so their result is reported then.</summary>
-    private async Task<PhaseResult> RunPlanAsync(JobContext context, TransferPlan plan, JobRequest request, LocationPath destination, HashSet<string>? deferredSources, CancellationToken cancellationToken, long baseBytes = 0, long extraTotal = 0)
+    private async Task<PhaseResult> RunPlanAsync(JobContext context, TransferPlan plan, JobRequest request, LocationPath destination, HashSet<string>? deferredSources, CancellationToken cancellationToken, long baseBytes = 0, long extraTotal = 0, int baseItems = 0, int extraItems = 0)
     {
         var failures0 = new List<string>();
         var progress = _journal.Load(plan.JobId);
-        var run = new Run(context, plan) { Throttle = _bandwidth?.CreateThrottle(context.Job.DeviceKey, request.BytesPerSecondLimit), BaseDone = baseBytes, BaseTotal = baseBytes, ExtraTotal = extraTotal };
+        var run = new Run(context, plan) { Throttle = _bandwidth?.CreateThrottle(context.Job.DeviceKey, request.BytesPerSecondLimit), BaseDone = baseBytes, BaseTotal = baseBytes, ExtraTotal = extraTotal, BaseItems = baseItems, ExtraItems = extraItems };
         run.Publish(null);
         if (!_fs.Directory.Exists(Io(destination)))
         {
@@ -540,6 +541,12 @@ public sealed class CopyMoveExecutor : IJobExecutor
         /// <summary>Bytes of earlier phases, in the total.</summary>
         public long BaseTotal { get; init; }
 
+        /// <summary>Items of an earlier phase, counted as done, so the item count goes on instead of starting again.</summary>
+        public int BaseItems { get; init; }
+
+        /// <summary>Items of later phases still to come.</summary>
+        public int ExtraItems { get; init; }
+
         public int ItemsDone { get; set; }
 
         public void AddBytes(long bytes)
@@ -551,7 +558,9 @@ public sealed class CopyMoveExecutor : IJobExecutor
         public void Publish(string? current)
         {
             _current = current ?? _current;
-            context.Report(BaseDone + _bytesDone, BaseTotal + plan.BytesTotal + ExtraTotal, ItemsDone, plan.Items.Count, _current);
+            // One fixed total for the whole job: the bar and the count only move forward, and never past it.
+            var total = BaseTotal + plan.BytesTotal + ExtraTotal;
+            context.Report(Math.Min(BaseDone + _bytesDone, total), total, BaseItems + ItemsDone, BaseItems + plan.Items.Count + ExtraItems, _current);
         }
     }
 }
