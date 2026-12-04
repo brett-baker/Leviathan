@@ -50,7 +50,7 @@
     </TabView>
 
     <!-- Row 1: command bar (spec 6): New and the clipboard group, context actions that follow the selection, then view controls, filter, search, the pane buttons and settings. -->
-    <Grid Grid.Row="1" Padding="8,2,8,0" ColumnSpacing="8">
+    <Grid x:Name="CommandRow" Grid.Row="1" Padding="8,2,8,0" ColumnSpacing="8" SizeChanged="OnCommandRowSizeChanged">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
@@ -94,8 +94,15 @@
 
       <!-- The colour tags (spec 11.1): one click tags or untags the selection, the same as keys 1 to 9. Built in code from the user's tag list. -->
       <StackPanel x:Name="TagDots" Grid.Column="1" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center" />
+      <!-- When the window is too narrow for the dots they fold into this one button, before any action button goes to the overflow menu. -->
+      <DropDownButton x:Name="TagsMenuButton" Grid.Column="1" Visibility="Collapsed" VerticalAlignment="Center" AutomationProperties.Name="Tags" ToolTipService.ToolTip="Tags: tag or untag the selection">
+        <FontIcon Glyph="&#xE8EC;" FontSize="14" />
+        <DropDownButton.Flyout>
+          <MenuFlyout x:Name="TagsMenu" />
+        </DropDownButton.Flyout>
+      </DropDownButton>
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+      <StackPanel x:Name="CommandRight" Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
         <DropDownButton x:Name="ViewButton" AutomationProperties.Name="View" ToolTipService.ToolTip="View">
           <FontIcon Glyph="&#xE8A9;" FontSize="14" />
           <DropDownButton.Flyout>

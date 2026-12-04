@@ -123,6 +123,8 @@ public sealed partial class MainWindow
         {
             dot.IsEnabled = _bound?.Selection.Count > 0;
         }
+
+        TagsMenuButton.IsEnabled = _bound?.Selection.Count > 0;
         RefreshContextZone();
     }
 
@@ -171,6 +173,8 @@ public sealed partial class MainWindow
             _contextButtons.Add(button);
             Bar.PrimaryCommands.Add(button);
         }
+
+        ScheduleCommandRowLayout();
     }
 
     private void OnBarButtonClick(object sender, RoutedEventArgs e)
