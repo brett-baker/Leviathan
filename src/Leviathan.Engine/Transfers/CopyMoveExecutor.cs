@@ -80,28 +80,80 @@ public sealed class CopyMoveExecutor : IJobExecutor
         else
         {
             plan = await Task.Run(() => _planner.Plan(context.Job.Id, request, cancellationToken), cancellationToken).ConfigureAwait(false);
-            plan = await ResolveClashesAsync(context, plan, request.Conflict, cancellationToken).ConfigureAwait(false);
+            if (request.Conflict == ConflictPolicy.Ask && request.AskAfterCopying && plan.Clashes.Any())
+            {
+                // Copy everything that does not clash first; the clashes are kept aside and asked about when nothing else is left (spec §12.4).
+                _plans.Save(plan with { JobId = DeferredId(plan.JobId) });
+                plan = await Task.Run(() => _planner.ResolveClashes(plan, new ConflictAnswer(ConflictPolicy.Skip), cancellationToken), cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                plan = await ResolveClashesAsync(context, plan, request.Conflict, cancellationToken).ConfigureAwait(false);
+            }
+
             _journal.Delete(plan.JobId);
             _plans.Save(plan);
         }
 
+        var deferred = _plans.TryLoad(DeferredId(plan.JobId));
+        var deferredSources = deferred?.Items.Where(i => i.Steps.Any(st => st.Clash)).Select(i => i.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var first = await RunPlanAsync(context, plan, request, destination, deferredSources, cancellationToken).ConfigureAwait(false);
+        if (first.Stopped is { } stopped)
+        {
+            return stopped;
+        }
+
+        var failures = first.Failures;
+        var total = plan.Items.Count;
+        if (deferred is not null)
+        {
+            // Everything that could be copied has been: now ask about the files that already exist, in the same job, and do them.
+            var clashes = await Task.Run(() => _planner.DescribeClashes(deferred), cancellationToken).ConfigureAwait(false);
+            var answer = await context.AskConflictsAsync([.. clashes.Take(MaxListedClashes)], clashes.Count, cancellationToken).ConfigureAwait(false);
+            var second = await Task.Run(() => _planner.ResolveClashes(OnlyClashes(deferred), answer, cancellationToken), cancellationToken).ConfigureAwait(false);
+            _journal.Delete(second.JobId);
+            var rest = await RunPlanAsync(context, second, request, destination, null, cancellationToken).ConfigureAwait(false);
+            if (rest.Stopped is { } stoppedLater)
+            {
+                return stoppedLater;
+            }
+
+            failures.AddRange(rest.Failures);
+            total += second.Items.Count;
+            _plans.Delete(second.JobId);
+            _journal.Delete(second.JobId);
+        }
+
+        Forget(plan.JobId);
+        _plans.Delete(DeferredId(plan.JobId));
+        return failures.Count == 0
+            ? JobOutcome.Completed
+            : new JobOutcome(JobState.Failed, $"{failures.Count} of {total} item(s) failed. {string.Join(" ", failures.Take(3))}");
+    }
+
+    private sealed record PhaseResult(JobOutcome? Stopped, List<string> Failures);
+
+    /// <summary>Runs every item of <paramref name="plan"/> in order, resuming from its journal. <paramref name="deferredSources"/> are items whose clashes are asked about later, so their result is reported then.</summary>
+    private async Task<PhaseResult> RunPlanAsync(JobContext context, TransferPlan plan, JobRequest request, LocationPath destination, HashSet<string>? deferredSources, CancellationToken cancellationToken)
+    {
+        var failures0 = new List<string>();
         var progress = _journal.Load(plan.JobId);
         var run = new Run(context, plan) { Throttle = _bandwidth?.CreateThrottle(context.Job.DeviceKey, request.BytesPerSecondLimit) };
         run.Publish(null);
         if (!_fs.Directory.Exists(Io(destination)))
         {
             Forget(plan.JobId);
-            return new JobOutcome(JobState.Failed, $"{destination.Name} does not exist.");
+            return new PhaseResult(new JobOutcome(JobState.Failed, $"{destination.Name} does not exist."), failures0);
         }
 
         var remaining = RemainingBytesToWrite(plan, progress);
         if (remaining > 0 && FreeSpace(destination) is { } free && free < remaining)
         {
             Forget(plan.JobId);
-            return new JobOutcome(JobState.Failed, $"Not enough space on {destination.Root}: needs {remaining:N0} bytes, {free:N0} free.");
+            return new PhaseResult(new JobOutcome(JobState.Failed, $"Not enough space on {destination.Root}: needs {remaining:N0} bytes, {free:N0} free."), failures0);
         }
 
-        var failures = new List<string>();
+        var failures = failures0;
         var skipAll = new HashSet<ErrorKind>();
         for (var itemIndex = 0; itemIndex < plan.Items.Count; itemIndex++)
         {
@@ -199,7 +251,7 @@ public sealed class CopyMoveExecutor : IJobExecutor
             }
 
             _journal.ItemFinished(plan.JobId, itemIndex, outcome.Status, outcome.Error);
-            if (!context.Results.Any(r => r.Source == outcome.Source))
+            if (!context.Results.Any(r => r.Source == outcome.Source) && !(deferredSources?.Contains(item.Source) == true && outcome.Status != ItemStatus.Failed))
             {
                 context.AddResult(outcome);
             }
@@ -212,11 +264,28 @@ public sealed class CopyMoveExecutor : IJobExecutor
             }
         }
 
-        Forget(plan.JobId);
-        return failures.Count == 0
-            ? JobOutcome.Completed
-            : new JobOutcome(JobState.Failed, $"{failures.Count} of {plan.Items.Count} item(s) failed. {string.Join(" ", failures.Take(3))}");
+
+        return new PhaseResult(null, failures);
     }
+
+    /// <summary>The id the clashes of a job asked about after copying are kept under, so a restart finds them again.</summary>
+    private static Guid DeferredId(Guid jobId)
+    {
+        var bytes = jobId.ToByteArray();
+        bytes[0] ^= 0xA5;
+        bytes[1] ^= 0x5A;
+        return new Guid(bytes);
+    }
+
+    /// <summary>The part of a plan still to do once its clashes are answered: the clashing steps, and the removal of a moved folder when everything is in.</summary>
+    private static TransferPlan OnlyClashes(TransferPlan plan) => plan with
+    {
+        Items = [.. plan.Items.Where(i => i.Steps.Any(s => s.Clash)).Select(i =>
+        {
+            var steps = i.Steps.Where(s => s.Clash || s.Op == PlanOp.RemoveFolder).ToList();
+            return i with { Size = steps.Where(s => s.Clash).Sum(s => s.Size), Steps = steps };
+        })],
+    };
 
     private readonly Func<LocationPath, string> _io;
 

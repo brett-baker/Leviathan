@@ -272,6 +272,74 @@ public sealed class ConflictTests
     }
 
     [Fact]
+    public async Task Job_AskAfterCopying_CopiesTheFreshFilesFirst_ThenAsksAboutTheClashes()
+    {
+        var fs = Disk();
+        fs.AddFile(@"C:\src\fresh.txt", File("fresh", New));
+        await using var host = Start(fs);
+        var job = host.Submit(new JobRequest(JobKind.Copy, [@"C:\src\fresh.txt", @"C:\src\a.txt", @"C:\src\sub"], @"C:\dst") { Conflict = ConflictPolicy.Ask, AskAfterCopying = true }, JobLane.Operations, null, "copy");
+
+        Assert.True(await UntilAsync(() => Asked(host, job.Id) is not null));
+        var question = Asked(host, job.Id)!;
+        Assert.Equal(2, question.TotalCount);
+        Assert.Equal("fresh", Text(fs, @"C:\dst\fresh.txt"));
+        Assert.Equal("old-a", Text(fs, @"C:\dst\a.txt"));
+        Assert.True(host.AnswerConflicts(job.Id, question.Id, new ConflictAnswer(ConflictPolicy.Replace)));
+        Assert.True(await UntilAsync(() => host.Scheduler.Find(job.Id)!.IsFinished));
+
+        Assert.Equal(JobState.Completed, host.Scheduler.Find(job.Id)!.State);
+        Assert.Equal("new-a", Text(fs, @"C:\dst\a.txt"));
+        Assert.Equal("new-c", Text(fs, @"C:\dst\sub\c.txt"));
+        Assert.Equal("fresh", Text(fs, @"C:\dst\fresh.txt"));
+    }
+
+    [Fact]
+    public async Task Job_AskAfterCopying_Skip_LeavesTheExistingFilesAlone()
+    {
+        var fs = Disk();
+        await using var host = Start(fs);
+        var job = host.Submit(new JobRequest(JobKind.Copy, [@"C:\src\a.txt", @"C:\src\b.txt"], @"C:\dst") { Conflict = ConflictPolicy.Ask, AskAfterCopying = true }, JobLane.Operations, null, "copy");
+
+        Assert.True(await UntilAsync(() => Asked(host, job.Id) is not null));
+        host.AnswerConflicts(job.Id, Asked(host, job.Id)!.Id, new ConflictAnswer(ConflictPolicy.Skip));
+        Assert.True(await UntilAsync(() => host.Scheduler.Find(job.Id)!.IsFinished));
+
+        Assert.Equal(JobState.Completed, host.Scheduler.Find(job.Id)!.State);
+        Assert.Equal("old-a", Text(fs, @"C:\dst\a.txt"));
+        Assert.Equal("old-b", Text(fs, @"C:\dst\b.txt"));
+    }
+
+    [Fact]
+    public async Task Job_AskAfterCopying_Move_RemovesTheSourceFolderOnlyOnceTheClashIsDone()
+    {
+        var fs = Disk();
+        fs.AddFile(@"C:\src\sub\fresh.txt", File("fresh", New));
+        await using var host = Start(fs);
+        var job = host.Submit(new JobRequest(JobKind.Move, [@"C:\src\sub"], @"C:\dst") { Conflict = ConflictPolicy.Ask, AskAfterCopying = true }, JobLane.Operations, null, "move");
+
+        Assert.True(await UntilAsync(() => Asked(host, job.Id) is not null));
+        Assert.Equal("fresh", Text(fs, @"C:\dst\sub\fresh.txt"));
+        Assert.True(fs.File.Exists(@"C:\src\sub\c.txt"));
+        host.AnswerConflicts(job.Id, Asked(host, job.Id)!.Id, new ConflictAnswer(ConflictPolicy.Replace));
+        Assert.True(await UntilAsync(() => host.Scheduler.Find(job.Id)!.IsFinished));
+
+        Assert.Equal("new-c", Text(fs, @"C:\dst\sub\c.txt"));
+        Assert.False(fs.Directory.Exists(@"C:\src\sub"));
+    }
+
+    [Fact]
+    public async Task Job_AskAfterCopying_WithoutClashes_NeverAsks()
+    {
+        var fs = Disk();
+        fs.AddFile(@"C:\src\fresh.txt", File("x", New));
+        await using var host = Start(fs);
+        var job = host.Submit(new JobRequest(JobKind.Copy, [@"C:\src\fresh.txt"], @"C:\dst") { Conflict = ConflictPolicy.Ask, AskAfterCopying = true }, JobLane.Operations, null, "copy");
+
+        Assert.True(await UntilAsync(() => host.Scheduler.Find(job.Id)!.IsFinished));
+        Assert.Equal("x", Text(fs, @"C:\dst\fresh.txt"));
+    }
+
+    [Fact]
     public async Task Job_IfNewerGivenUpFront_NeedsNoQuestion()
     {
         var fs = Disk(srcAModified: Old, dstAModified: New);

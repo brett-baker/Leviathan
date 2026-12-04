@@ -329,6 +329,12 @@ public sealed record JobRequest(JobKind Kind, IReadOnlyList<string> Sources, str
     /// <summary>What to do with a name that is already taken (copy, move, link).</summary>
     public ConflictPolicy Conflict { get; init; } = ConflictPolicy.KeepBoth;
 
+    /// <summary>
+    /// With <see cref="ConflictPolicy.Ask"/>: copy or move everything that does not clash first, and ask about the clashes only when nothing
+    /// else is left, so the question appears at the job's progress bar instead of before any work (spec §12.4). False asks up front.
+    /// </summary>
+    public bool AskAfterCopying { get; init; }
+
     /// <summary>A speed limit for this job alone, in bytes per second; 0 = none. Combined with the global and per-device limits, the slowest wins.</summary>
     public long BytesPerSecondLimit { get; init; }
 
