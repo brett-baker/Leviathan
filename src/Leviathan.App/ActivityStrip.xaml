@@ -33,7 +33,7 @@
           <Button x:Name="CollapseButton" Width="28" Height="26" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Show less" AutomationProperties.Name="Hide the progress details" Click="OnCollapseClick">
             <FontIcon Glyph="&#xE70D;" FontSize="10" />
           </Button>
-          <Button x:Name="OperationsButton" Width="28" Height="26" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Show the Operations list; click again to close it (Ctrl+Shift+O)" AutomationProperties.Name="Show or hide the Operations list" Click="OnOperationsClick">
+          <Button x:Name="OperationsButton" Width="28" Height="26" Padding="0" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Show the Queue; click again to close it (Ctrl+Shift+O)" AutomationProperties.Name="Show or hide the Queue" Click="OnOperationsClick">
             <FontIcon Glyph="&#xE8FD;" FontSize="12" />
           </Button>
         </StackPanel>

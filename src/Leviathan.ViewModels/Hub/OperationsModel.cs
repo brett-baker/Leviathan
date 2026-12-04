@@ -190,14 +190,14 @@ public sealed class OperationsModel(TimeProvider? time = null)
         }
     }
 
-    /// <summary>The list in three groups (Running, Queued, Completed and failed); empty groups are left out (spec §12.6).</summary>
+    /// <summary>The list in three groups (Running, Queued, History); empty groups are left out (spec §12.6).</summary>
     public IReadOnlyList<OperationGroup> Groups
     {
         get
         {
             var entries = Entries;
             var groups = new List<OperationGroup>(3);
-            foreach (var (kind, name) in new[] { (OperationGroupKind.Running, "Running"), (OperationGroupKind.Queued, "Queued"), (OperationGroupKind.Finished, "Completed and failed") })
+            foreach (var (kind, name) in new[] { (OperationGroupKind.Running, "Running"), (OperationGroupKind.Queued, "Queued"), (OperationGroupKind.Finished, "History") })
             {
                 var inGroup = entries.Where(e => e.Group == kind).ToList();
                 if (inGroup.Count > 0)

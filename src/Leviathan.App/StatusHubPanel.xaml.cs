@@ -35,6 +35,10 @@ internal static class HubFormat
 
     public static Visibility ShowText(string? target, string? location) => string.IsNullOrEmpty(target ?? location) ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>The red wash behind a failed job's card in the Queue; nothing for the others.</summary>
+    public static Brush FailedTint(bool failed) =>
+        failed ? (Brush)Application.Current.Resources["SystemFillColorCriticalBackgroundBrush"] : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
     public static Brush ActivityBrush(bool error) =>
         (Brush)Application.Current.Resources[error ? "SystemFillColorCriticalBrush" : "TextFillColorPrimaryBrush"];
 

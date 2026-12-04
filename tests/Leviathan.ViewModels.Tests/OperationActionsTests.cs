@@ -88,7 +88,7 @@ public sealed class OperationActionsTests
     {
         var model = ModelOf(Job(JobState.Running), Job(JobState.Paused), Job(JobState.Queued, queue: 0), Job(JobState.Failed));
 
-        Assert.Equal(["Running (2)", "Queued (1)", "Completed and failed (1)"], model.Groups.Select(g => g.Title));
+        Assert.Equal(["Running (2)", "Queued (1)", "History (1)"], model.Groups.Select(g => g.Title));
         Assert.Equal(OperationGroupKind.Finished, model.Groups[^1].Kind);
         Assert.Equal(["Queued (1)"], ModelOf(Job(JobState.Queued, queue: 0)).Groups.Select(g => g.Title));
         Assert.Empty(ModelOf().Groups);

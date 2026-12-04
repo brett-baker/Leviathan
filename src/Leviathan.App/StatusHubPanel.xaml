@@ -34,6 +34,8 @@
     </Style>
     <local:OperationContainerSelector x:Key="OperationContainers" Row="{StaticResource LogCardStyle}" Header="{StaticResource LogHeaderStyle}" />
     <DataTemplate x:Key="OperationRowTemplate" x:DataType="hub:OperationRow">
+      <!-- A failed job's card is tinted red; the negative margin lets the tint fill the whole card. -->
+      <Border Margin="-14,-10" Padding="14,10" CornerRadius="8" Background="{x:Bind local:HubFormat.FailedTint(Entry.IsFailed), Mode=OneWay}">
       <Grid ColumnSpacing="12">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -108,6 +110,7 @@
           </Button>
         </StackPanel>
       </Grid>
+      </Border>
     </DataTemplate>
 
     <DataTemplate x:Key="OperationHeaderTemplate" x:DataType="hub:OperationHeader">
@@ -239,7 +242,7 @@
         </Grid.ColumnDefinitions>
         <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
         <SelectorBar x:Name="Tabs" SelectionChanged="OnTabSelected">
-          <SelectorBarItem x:Name="OperationsItem" Text="Operations" Tag="Operations" />
+          <SelectorBarItem x:Name="OperationsItem" Text="Queue" Tag="Operations" />
           <SelectorBarItem Text="Activity" Tag="Activity" />
           <SelectorBarItem Text="Background" Tag="Background" />
           <SelectorBarItem Text="Soft-delete bin" Tag="Deleted" />
@@ -309,7 +312,7 @@
               <Button x:Name="OpRemoveButton" Content="Remove" Tag="Remove" Click="OnSelectionActionClick" ToolTipService.ToolTip="Take off the list" />
             </StackPanel>
           </ScrollViewer>
-          <ListView AutomationProperties.Name="Operations" x:Name="OperationList" Grid.Row="2" SelectionMode="Extended" ItemTemplateSelector="{StaticResource OperationSelector}" ItemContainerStyleSelector="{StaticResource OperationContainers}"
+          <ListView AutomationProperties.Name="Queue" x:Name="OperationList" Grid.Row="2" SelectionMode="Extended" ItemTemplateSelector="{StaticResource OperationSelector}" ItemContainerStyleSelector="{StaticResource OperationContainers}"
                     SelectionChanged="OnOperationSelectionChanged" RightTapped="OnOperationRightTapped" />
           <TextBlock x:Name="NothingText" Grid.Row="2" Text="Nothing is running. Copies, moves and deletes appear here."
                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,12,0,0" Visibility="Collapsed" />

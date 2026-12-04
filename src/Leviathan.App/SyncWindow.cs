@@ -516,7 +516,7 @@ internal sealed class SyncWindow : Window
         var dialog = new ContentDialog
         {
             Title = "Run this sync?",
-            Content = new ScrollViewer { MaxHeight = 360, Content = new TextBlock { Text = Describe(plan) + "\n\nThe copies and deletions are queued as jobs and shown in the Operations panel.", TextWrapping = TextWrapping.Wrap } },
+            Content = new ScrollViewer { MaxHeight = 360, Content = new TextBlock { Text = Describe(plan) + "\n\nThe copies and deletions are queued as jobs and shown in the Queue.", TextWrapping = TextWrapping.Wrap } },
             PrimaryButtonText = "Sync",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
@@ -532,7 +532,7 @@ internal sealed class SyncWindow : Window
         {
             var outcome = await _runner.RunAsync(plan, _comparedLeft, _comparedRight, _closing.Token);
             _status.Text = outcome.Started
-                ? $"Started: {outcome.CopyJobs:N0} copy jobs and {outcome.Deleted:N0} deletions are in the Operations panel. Compare again when they are done."
+                ? $"Started: {outcome.CopyJobs:N0} copy jobs and {outcome.Deleted:N0} deletions are in the Queue. Compare again when they are done."
                 : "Nothing was started.";
             if (outcome.Left.Count > 0)
             {

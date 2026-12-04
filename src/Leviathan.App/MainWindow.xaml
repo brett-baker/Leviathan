@@ -344,7 +344,7 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <!-- The jobs running now ("2 jobs, 1 queued, 112 MB/s, 2 min left"); opens the Operations tab of the status hub (spec 16.1). -->
+            <!-- The jobs running now ("2 jobs, 1 queued, 112 MB/s, 2 min left"); opens the Queue tab of the status hub (spec 16.1). -->
             <Button x:Name="OperationsPart" Style="{StaticResource StatusPart}" Visibility="Collapsed" Click="OnHubOperationsClick"
                     ToolTipService.ToolTip="Show the operations (Ctrl+Shift+O)">
               <StackPanel Orientation="Horizontal" Spacing="6">
@@ -356,7 +356,7 @@
             <TextBlock x:Name="StallText" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
           </StackPanel>
-          <!-- A job failed and nobody has looked yet: the full text is in the Operations tab, this shows the start of it on hover. -->
+          <!-- A job failed and nobody has looked yet: the full text is in the Queue tab, this shows the start of it on hover. -->
           <Button x:Name="FailurePart" Grid.Column="1" Style="{StaticResource StatusPart}" Visibility="Collapsed" Click="OnHubOperationsClick" AutomationProperties.Name="A job failed">
             <FontIcon Glyph="&#xEA39;" FontSize="14" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
           </Button>

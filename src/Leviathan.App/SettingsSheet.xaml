@@ -273,14 +273,14 @@
                 </local:SettingCard>
                 <TextBlock Text="When a file already exists" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE8C8;" Title="Name clashes" Description="Ask what to do, or always use the default below."
-                                   Info="Ask lists the clashes and waits for you. Use the default settles every clash the same way without asking. The Operations tab can always show a waiting question.">
+                                   Info="Ask lists the clashes and waits for you. Use the default settles every clash the same way without asking. The Queue tab can always show a waiting question.">
                   <ComboBox x:Name="ConflictModeBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="Name clashes">
                     <ComboBoxItem Content="Ask me" />
                     <ComboBoxItem Content="Use the default, without asking" />
                   </ComboBox>
                 </local:SettingCard>
-                <local:SettingCard x:Name="ConflictAskCard" Glyph="&#xE897;" Title="How to ask" Description="Choose any of these; a waiting question is always on the Operations tab as well."
-                                   Info="A dialog opens as soon as the job has found clashes. At the progress bar, the job copies everything that does not clash first, pauses, and shows the choices on its row in the Operations tab.">
+                <local:SettingCard x:Name="ConflictAskCard" Glyph="&#xE897;" Title="How to ask" Description="Choose any of these; a waiting question is always on the Queue tab as well."
+                                   Info="A dialog opens as soon as the job has found clashes. At the progress bar, the job copies everything that does not clash first, pauses, and shows the choices on its row in the Queue tab.">
                   <StackPanel Spacing="2">
                     <CheckBox x:Name="ConflictDialogCheck" Content="In a dialog" Checked="OnOperationsToggled" Unchecked="OnOperationsToggled" AutomationProperties.Name="Ask in a dialog" />
                     <CheckBox x:Name="ConflictProgressCheck" Content="At the progress bar (pauses the job when only conflicts are left)" Checked="OnOperationsToggled" Unchecked="OnOperationsToggled" AutomationProperties.Name="Ask at the progress bar" />
