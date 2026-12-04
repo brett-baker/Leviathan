@@ -2,6 +2,7 @@ using Leviathan.Core.Paths;
 using Leviathan.ViewModels.Folders;
 using Leviathan.ViewModels.Commands;
 using Leviathan.ViewModels.Hub;
+using Leviathan.ViewModels.Settings;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -512,10 +513,26 @@ public sealed partial class MainWindow
     // so it is not missed (the strip's red tip says the same, but is easy to overlook).
     private void ShowNewPrompts(StatusHubModel hub)
     {
-        var fresh = App.Host.Operations.OpenPrompts.Where(_promptsShown.Add).Any();
-        if (!fresh)
+        var fresh = App.Host.Operations.OpenPrompts.Where(_promptsShown.Add).ToList();
+        if (fresh.Count == 0)
         {
             return;
+        }
+
+        // A name clash the user asked to be shown in a dialog opens that dialog, and nothing else (spec §12.4); every other question, and
+        // the other ways of being asked, bring the Operations tab up, where the clash has its choices beside the progress bar.
+        var performance = App.Host.Settings.Current.Performance;
+        var dialogFor = performance.ConflictAsk == ConflictAskStyle.Dialog
+            ? App.Host.Operations.Entries.FirstOrDefault(e => e.Conflicts is { } c && fresh.Contains(c.Id))
+            : null;
+        if (dialogFor is not null && Content?.XamlRoot is { } root)
+        {
+            _ = ConflictPrompt.ShowAsync(root, dialogFor, performance.ConflictDefault);
+            fresh.RemoveAll(id => dialogFor.Conflicts?.Id == id);
+            if (fresh.Count == 0)
+            {
+                return;
+            }
         }
 
         if (!hub.IsOpen)

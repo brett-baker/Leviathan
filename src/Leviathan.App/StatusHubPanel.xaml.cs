@@ -694,39 +694,27 @@ internal sealed partial class StatusHubPanel : UserControl
         await new ContentDialog { XamlRoot = XamlRoot, Title = outcome.Succeeded ? "Done as administrator" : "Not done as administrator", Content = outcome.Message, CloseButtonText = "Close" }.ShowAsync();
     }
 
-    private bool _conflictDialogOpen;
-
-    // The one conflict dialog of a job (spec §12.4). Cancel leaves the job waiting, so nothing is overwritten by closing the window.
+    // The conflict dialog of a job (spec §12.4): the same one that opens by itself when the user asked for that.
     private async void OnResolveConflictsClick(object sender, RoutedEventArgs e)
     {
-        if (_conflictDialogOpen || sender is not FrameworkElement { Tag: Guid id } || EntryOf(id) is not { Conflicts: { } conflicts } entry)
+        if (sender is FrameworkElement { Tag: Guid id } && EntryOf(id) is { } entry)
         {
-            return;
-        }
-
-        _conflictDialogOpen = true;
-        try
-        {
-            var model = new ConflictDialogModel(conflicts);
-            var dialog = new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                Title = model.Title,
-                Content = new ConflictDialogContent(model),
-                PrimaryButtonText = "Continue",
-                CloseButtonText = "Decide later",
-                DefaultButton = ContentDialogButton.Primary,
-            };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
-            {
-                await App.Host.JobActions.AnswerConflictsAsync(entry, model.ToAnswer());
-            }
-        }
-        finally
-        {
-            _conflictDialogOpen = false;
+            await ConflictPrompt.ShowAsync(XamlRoot, entry, App.Host.Settings.Current.Performance.ConflictDefault);
         }
     }
+
+    // A quick answer at the progress bar: one rule for every clash of the job (the per-file choices are in the dialog).
+    private async void OnQuickConflictClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: Guid id } && EntryOf(id) is { } entry)
+        {
+            await App.Host.JobActions.AnswerConflictsAsync(entry, new Leviathan.Contracts.ConflictAnswer(QuickRuleOf(sender)));
+        }
+    }
+
+    private static Leviathan.Contracts.ConflictPolicy QuickRuleOf(object sender) => sender is Button { Content: string text }
+        ? ConflictRuleOption.All.FirstOrDefault(o => o.Label == text)?.Policy ?? Leviathan.Contracts.ConflictPolicy.KeepBoth
+        : Leviathan.Contracts.ConflictPolicy.KeepBoth;
 
     private async void OnRetryFailedClick(object sender, RoutedEventArgs e)
     {

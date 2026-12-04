@@ -63,9 +63,17 @@
                       Visibility="{x:Bind local:HubFormat.ShowBar(Entry.NeedsAdministrator), Mode=OneWay}" />
             </StackPanel>
           </StackPanel>
-          <!-- The job found files that already exist (spec 12.4): one dialog for the whole job. -->
-          <Button Content="Resolve conflicts…" Tag="{x:Bind Entry.Id, Mode=OneWay}" Click="OnResolveConflictsClick" Padding="10,3" MinHeight="0"
-                  HorizontalAlignment="Left" Visibility="{x:Bind local:HubFormat.ShowBar(Entry.HasConflicts), Mode=OneWay}" />
+          <!-- The job found files that already exist (spec 12.4): the choice sits right under the progress bar; the dialog has the per-file choices. -->
+          <StackPanel Spacing="4" Visibility="{x:Bind local:HubFormat.ShowBar(Entry.HasConflicts), Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Content="Keep both" Tag="{x:Bind Entry.Id, Mode=OneWay}" Click="OnQuickConflictClick" Padding="10,3" MinHeight="0" />
+              <Button Content="Replace" Tag="{x:Bind Entry.Id, Mode=OneWay}" Click="OnQuickConflictClick" Padding="10,3" MinHeight="0" />
+              <Button Content="Skip" Tag="{x:Bind Entry.Id, Mode=OneWay}" Click="OnQuickConflictClick" Padding="10,3" MinHeight="0" />
+              <Button Content="Replace if newer" Tag="{x:Bind Entry.Id, Mode=OneWay}" Click="OnQuickConflictClick" Padding="10,3" MinHeight="0" />
+              <Button Content="Resolve conflicts…" Tag="{x:Bind Entry.Id, Mode=OneWay}" Click="OnResolveConflictsClick" Padding="10,3" MinHeight="0"
+                      ToolTipService.ToolTip="Choose for each file, and compare the two files" />
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Top" HorizontalAlignment="Right">
           <TextBlock Text="{x:Bind local:HubFormat.StateText(Entry.State), Mode=OneWay}" HorizontalAlignment="Right"
