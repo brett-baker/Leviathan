@@ -279,15 +279,14 @@
                     <ComboBoxItem Content="Use the default, without asking" />
                   </ComboBox>
                 </local:SettingCard>
-                <local:SettingCard x:Name="ConflictAskCard" Glyph="&#xE897;" Title="How to ask" Description="Where the question appears."
-                                   Info="Dialog opens at once, before anything is copied. At the progress bar, the job copies everything that does not clash first, pauses, and shows the choices on its row in the Operations tab and in the bar at the bottom. Operations tab only never opens anything by itself.">
-                  <ComboBox x:Name="ConflictAskBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="How to ask">
-                    <ComboBoxItem Content="Operations tab only" />
-                    <ComboBoxItem Content="Open a dialog" />
-                    <ComboBoxItem Content="Pause at the progress bar" />
-                  </ComboBox>
+                <local:SettingCard x:Name="ConflictAskCard" Glyph="&#xE897;" Title="How to ask" Description="Choose any of these; a waiting question is always on the Operations tab as well."
+                                   Info="A dialog opens as soon as the job has found clashes. At the progress bar, the job copies everything that does not clash first, pauses, and shows the choices on its row in the Operations tab.">
+                  <StackPanel Spacing="2">
+                    <CheckBox x:Name="ConflictDialogCheck" Content="In a dialog" Checked="OnOperationsToggled" Unchecked="OnOperationsToggled" AutomationProperties.Name="Ask in a dialog" />
+                    <CheckBox x:Name="ConflictProgressCheck" Content="At the progress bar (pauses the job when only conflicts are left)" Checked="OnOperationsToggled" Unchecked="OnOperationsToggled" AutomationProperties.Name="Ask at the progress bar" />
+                  </StackPanel>
                 </local:SettingCard>
-                <local:SettingCard x:Name="ConflictDefaultCard" Glyph="&#xE7B3;" Title="Default" Description="Used when you do not ask, and the choice the question starts on."
+                <local:SettingCard x:Name="ConflictDefaultCard" Glyph="&#xE7B3;" Title="Default" Description="Used for every clash when you choose not to be asked, without stopping the job."
                                    Info="Keep both never overwrites anything. Replace and the replace-if rules overwrite files at the destination.">
                   <ComboBox x:Name="ConflictDefaultBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="Default for name clashes">
                     <ComboBoxItem Content="Keep both" />

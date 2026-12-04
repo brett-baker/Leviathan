@@ -519,16 +519,20 @@ public sealed partial class MainWindow
             return;
         }
 
-        // A name clash the user asked to be shown in a dialog opens that dialog, and nothing else (spec §12.4); every other question, and
-        // the other ways of being asked, bring the Operations tab up, where the clash has its choices beside the progress bar.
+        // A name clash the user asked to be shown in a dialog opens that dialog (spec §12.4), and the Operations tab too when they also asked
+        // for the choices at the progress bar; with neither, or for any other question, the Operations tab comes up, where the clash has its choices.
         var performance = App.Host.Settings.Current.Performance;
-        var dialogFor = performance.ConflictAsk == ConflictAskStyle.Dialog
+        var dialogFor = performance.ConflictAskDialog
             ? App.Host.Operations.Entries.FirstOrDefault(e => e.Conflicts is { } c && fresh.Contains(c.Id))
             : null;
         if (dialogFor is not null && Content?.XamlRoot is { } root)
         {
             _ = ConflictPrompt.ShowAsync(root, dialogFor, performance.ConflictDefault);
-            fresh.RemoveAll(id => dialogFor.Conflicts?.Id == id);
+            if (!performance.ConflictAskInProgress)
+            {
+                fresh.RemoveAll(id => dialogFor.Conflicts?.Id == id);
+            }
+
             if (fresh.Count == 0)
             {
                 return;

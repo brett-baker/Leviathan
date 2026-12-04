@@ -1048,7 +1048,7 @@ internal sealed class AppHost
         transfers.VerifySource = () => host.Settings.Current.Performance.Verify;
         transfers.ConflictSource = () => host.Settings.Current.Performance is { ConflictMode: ViewModels.Settings.ConflictMode.UseDefault } use
             ? (use.ConflictDefault, false)
-            : (Leviathan.Contracts.ConflictPolicy.Ask, host.Settings.Current.Performance.ConflictAsk == ViewModels.Settings.ConflictAskStyle.WithProgress);
+            : (Leviathan.Contracts.ConflictPolicy.Ask, host.Settings.Current.Performance.ConflictAskInProgress);
         transfers.Volumes = host.Volumes;
         transfers.KeepOwnTrashSource = () => host.Settings.Current.Files.KeepOwnTrashOnShares;
 

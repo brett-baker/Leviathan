@@ -13,12 +13,12 @@
 
 | # | Do | Expect |
 |---|----|--------|
-| 1 | Settings > Operations > When a file already exists. | Name clashes (Ask me / Use the default), How to ask (three choices) and Default (six rules). |
-| 2 | Set Ask me + Open a dialog. Copy `05-conflicts\source` into `destination` (paste). | The conflict dialog opens at once, before anything is copied, listing the clashes. The Operations tab does not pop up. |
+| 1 | Settings > Operations > When a file already exists. | Name clashes (Ask me / Use the default). With Ask me the two How-to-ask boxes are enabled and Default is greyed; with Use the default it is the other way round. |
+| 2 | Set Ask me, tick In a dialog only. Copy `05-conflicts\source` into `destination` (paste). | The conflict dialog opens at once, before anything is copied, listing the clashes. The Operations tab does not pop up. |
 | 3 | Choose Keep both and Continue. | The job finishes; the old files are untouched and the new ones are named "name (2)". |
-| 4 | Set How to ask = Pause at the progress bar and repeat with the extra new files. | The files that do not clash are copied first. The job then pauses ("Needs an answer"), the Operations tab comes up, and Keep both / Replace / Skip / Replace if newer / Resolve conflicts… are right under its progress bar. |
+| 4 | Tick At the progress bar (with or without the dialog) and repeat with the extra new files. | The files that do not clash are copied first. The job then pauses ("Needs an answer"), the Operations tab comes up, and Keep both / Replace / Skip / Replace if newer / Resolve conflicts… are right under its progress bar. |
 | 5 | Click Replace there. | The clashing files are replaced; the job finishes. |
-| 6 | Set How to ask = Operations tab only and repeat. | Nothing opens by itself except the Operations tab; the same choices are on the job's row. |
+| 6 | Untick both and repeat. | The job waits (asking before it copies anything); the Operations tab comes up with the same choices on the job's row. |
 | 7 | Set Use the default + Skip and repeat. | No question at all; clashing files are left alone, the report says so. Try Replace and Keep both too. |
 | 8 | Narrow the window slowly with a file selected. | First the colour dots fold into one Tags button (its menu lists the same tags and tags the selection). Only when it is still too narrow do the action buttons go into the "…" menu. |
 
@@ -26,11 +26,11 @@
 
 - Wording of the three ways of asking, and whether the pause at the progress bar is easy to notice.
 - That the choices under the progress bar fit at the hub's smallest height.
-- The Tags button's look and place; the window width where the dots fold.
+- The Tags button's look and place (the menu dots should match the dots in the bar); the window width where the dots fold.
 
 ## Known edge cases
 
-- Only "Pause at the progress bar" copies the non-clashing files first; the dialog and Operations-tab styles ask before anything is copied. After the answer the bar restarts from 0 for the clashing files.
+- Only "At the progress bar" copies the non-clashing files first; the other ways ask before anything is copied. After the answer the bar restarts from 0 for the clashing files.
 - A restart while the job waits asks again; files already copied are not touched.
 - Per-file choices and Compare are only in the dialog ("Resolve conflicts…").
 - The dialog is not shown while another conflict dialog is open; that job waits on its Operations row.

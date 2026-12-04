@@ -45,7 +45,7 @@ public sealed partial class MainWindow
             var item = new MenuFlyoutItem
             {
                 Text = $"{tag.Name} ({number})",
-                Icon = new FontIcon { Glyph = "", Foreground = SidebarFormat.IconBrush(tag.Colour) },
+                Icon = new FontIcon { Glyph = "●", FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe UI"), FontSize = 16, Foreground = SidebarFormat.IconBrush(tag.Colour) },
             };
             item.Click += (_, _) => OnTagKey(this, number);
             TagsMenu.Items.Add(item);

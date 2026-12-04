@@ -267,10 +267,12 @@ internal sealed partial class SettingsSheet : UserControl
             BackgroundBox.Value = perf.MaxBackgroundJobs;
             VerifyBox.SelectedIndex = (int)perf.Verify;
             ConflictModeBox.SelectedIndex = (int)perf.ConflictMode;
-            ConflictAskBox.SelectedIndex = (int)perf.ConflictAsk;
+            ConflictDialogCheck.IsChecked = perf.ConflictAskDialog;
+            ConflictProgressCheck.IsChecked = perf.ConflictAskInProgress;
             ConflictDefaultBox.SelectedIndex = Array.FindIndex(ConflictDefaults, p => p == perf.ConflictDefault);
-            ConflictAskCard.Visibility = perf.ConflictMode == ConflictMode.Ask ? Visibility.Visible : Visibility.Collapsed;
-            ConflictDefaultCard.Visibility = Visibility.Visible;
+            var asking = perf.ConflictMode == ConflictMode.Ask;
+            ConflictDialogCheck.IsEnabled = ConflictProgressCheck.IsEnabled = asking;
+            ConflictDefaultBox.IsEnabled = !asking;
             BandwidthBox.Value = perf.BandwidthMBps;
             ScheduleSwitch.IsOn = perf.ScheduleEnabled;
             ScheduleLimitBox.Value = perf.ScheduleMBps;
@@ -593,7 +595,8 @@ internal sealed partial class SettingsSheet : UserControl
         var perDevice = Whole(PerDeviceBox, 1);
         var background = Whole(BackgroundBox, 2);
         var conflictMode = ConflictModeBox.SelectedIndex < 0 ? ConflictMode.Ask : (ConflictMode)ConflictModeBox.SelectedIndex;
-        var conflictAsk = ConflictAskBox.SelectedIndex < 0 ? ConflictAskStyle.Dialog : (ConflictAskStyle)ConflictAskBox.SelectedIndex;
+        var askDialog = ConflictDialogCheck.IsChecked == true;
+        var askProgress = ConflictProgressCheck.IsChecked == true;
         var conflictDefault = ConflictDefaultBox.SelectedIndex is >= 0 and < 6 ? ConflictDefaults[ConflictDefaultBox.SelectedIndex] : Leviathan.Contracts.ConflictPolicy.KeepBoth;
         var verify = VerifyBox.SelectedIndex < 0 ? Leviathan.Contracts.VerifyMode.Default : (Leviathan.Contracts.VerifyMode)VerifyBox.SelectedIndex;
         var limit = Whole(BandwidthBox, 0);
@@ -608,7 +611,8 @@ internal sealed partial class SettingsSheet : UserControl
                 MaxBackgroundJobs = background,
                 Verify = verify,
                 ConflictMode = conflictMode,
-                ConflictAsk = conflictAsk,
+                ConflictAskDialog = askDialog,
+                ConflictAskInProgress = askProgress,
                 ConflictDefault = conflictDefault,
                 BandwidthMBps = limit,
                 ScheduleEnabled = scheduled,

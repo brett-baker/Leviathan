@@ -174,8 +174,11 @@ public sealed record PerformanceSettings
     /// <summary>Ask about name clashes, or settle them by <see cref="ConflictDefault"/> (spec §12.4).</summary>
     public ConflictMode ConflictMode { get; init; } = ConflictMode.Ask;
 
-    /// <summary>Where the question appears when <see cref="ConflictMode"/> is Ask.</summary>
-    public ConflictAskStyle ConflictAsk { get; init; } = ConflictAskStyle.Dialog;
+    /// <summary>Ask in a dialog that opens by itself when <see cref="ConflictMode"/> is Ask. The Operations tab always shows a waiting question too.</summary>
+    public bool ConflictAskDialog { get; init; } = true;
+
+    /// <summary>Ask at the job's progress bar: it copies what does not clash, pauses, and shows the choices there.</summary>
+    public bool ConflictAskInProgress { get; init; }
 
     /// <summary>The rule used without asking; never Ask. Keep both overwrites nothing.</summary>
     public Leviathan.Contracts.ConflictPolicy ConflictDefault { get; init; } = Leviathan.Contracts.ConflictPolicy.KeepBoth;
@@ -200,7 +203,6 @@ public sealed record PerformanceSettings
         ScheduleMBps = Math.Clamp(ScheduleMBps, 0, 100_000),
         Verify = Enum.IsDefined(Verify) ? Verify : Leviathan.Contracts.VerifyMode.Default,
         ConflictMode = Enum.IsDefined(ConflictMode) ? ConflictMode : ConflictMode.Ask,
-        ConflictAsk = Enum.IsDefined(ConflictAsk) ? ConflictAsk : ConflictAskStyle.Dialog,
         ConflictDefault = Enum.IsDefined(ConflictDefault) && ConflictDefault != Leviathan.Contracts.ConflictPolicy.Ask ? ConflictDefault : Leviathan.Contracts.ConflictPolicy.KeepBoth,
         ScheduleFrom = ScheduleFrom < TimeSpan.Zero || ScheduleFrom >= TimeSpan.FromDays(1) ? TimeSpan.FromHours(22) : ScheduleFrom,
         ScheduleTo = ScheduleTo < TimeSpan.Zero || ScheduleTo >= TimeSpan.FromDays(1) ? TimeSpan.FromHours(6) : ScheduleTo,
@@ -211,24 +213,11 @@ public sealed record PerformanceSettings
 /// <summary>Whether a name clash in a copy or move is put to the user or settled by a standing rule (spec §12.4, §17).</summary>
 public enum ConflictMode
 {
-    /// <summary>Ask: the job lists the clashes and waits for an answer, shown the way <see cref="ConflictAskStyle"/> says.</summary>
+    /// <summary>Ask: the job lists the clashes and waits for an answer, shown the ways <see cref="PerformanceSettings.ConflictAskDialog"/> and <see cref="PerformanceSettings.ConflictAskInProgress"/> say.</summary>
     Ask,
 
     /// <summary>Use the default rule, <see cref="PerformanceSettings.ConflictDefault"/>, without asking.</summary>
     UseDefault,
-}
-
-/// <summary>Where the question about name clashes appears. It is always also available from the Operations tab.</summary>
-public enum ConflictAskStyle
-{
-    /// <summary>Only on the job's row in the Operations tab.</summary>
-    OperationsTab,
-
-    /// <summary>A dialog opens as soon as the job has found clashes (the job asks before copying anything).</summary>
-    Dialog,
-
-    /// <summary>The job copies everything it can, then pauses, and the choices appear at its progress bar.</summary>
-    WithProgress,
 }
 
 /// <summary>When the file list shows what a delete, move or copy will do.</summary>

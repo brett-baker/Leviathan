@@ -48,18 +48,18 @@ public sealed class BandwidthSettingsTests
         var settings = new PerformanceSettings();
 
         Assert.Equal(ConflictMode.Ask, settings.ConflictMode);
-        Assert.Equal(ConflictAskStyle.Dialog, settings.ConflictAsk);
+        Assert.True(settings.ConflictAskDialog);
+        Assert.False(settings.ConflictAskInProgress);
         Assert.Equal(ConflictPolicy.KeepBoth, settings.ConflictDefault);
     }
 
     [Fact]
     public void Clamped_ConflictDefaultOfAsk_BecomesKeepBoth_AndUnknownValuesFallBack()
     {
-        var settings = new PerformanceSettings { ConflictDefault = ConflictPolicy.Ask, ConflictMode = (ConflictMode)9, ConflictAsk = (ConflictAskStyle)9 }.Clamped();
+        var settings = new PerformanceSettings { ConflictDefault = ConflictPolicy.Ask, ConflictMode = (ConflictMode)9 }.Clamped();
 
         Assert.Equal(ConflictPolicy.KeepBoth, settings.ConflictDefault);
         Assert.Equal(ConflictMode.Ask, settings.ConflictMode);
-        Assert.Equal(ConflictAskStyle.Dialog, settings.ConflictAsk);
         Assert.Equal(ConflictPolicy.Replace, new PerformanceSettings { ConflictDefault = ConflictPolicy.Replace }.Clamped().ConflictDefault);
     }
 }
