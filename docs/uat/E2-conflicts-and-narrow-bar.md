@@ -1,0 +1,47 @@
+# UAT: name clashes and the narrow command bar
+
+**Goal:** a copy or move that meets files with the same name can be answered where you are, and a narrow window keeps the action buttons.
+**Built in:** December 2026 (Settings > Operations; spec §12.4; docs/decisions.md).
+**Time:** about 10 minutes.
+
+## Setup
+
+1. Build the fixtures: `.\tools\New-UatFixtures.ps1` (`05-conflicts\source` and `05-conflicts\destination` hold the same names with different content, sizes and dates). Add a few files that exist only in `source` so there is something that does not clash.
+2. Start the app from Visual Studio (F5) with `LEVIATHAN_DATA_DIR` = `D:\Playbooks\data`. Never use Y:, Z: or `\\192.168.1.10`.
+
+## Steps
+
+| # | Do | Expect |
+|---|----|--------|
+| 1 | Settings > Operations > When a file already exists. | Name clashes (Ask me / Use the default), How to ask (three choices) and Default (six rules). |
+| 2 | Set Ask me + Open a dialog. Copy `05-conflicts\source` into `destination` (paste). | The conflict dialog opens at once, before anything is copied, listing the clashes. The Operations tab does not pop up. |
+| 3 | Choose Keep both and Continue. | The job finishes; the old files are untouched and the new ones are named "name (2)". |
+| 4 | Set How to ask = Pause at the progress bar and repeat with the extra new files. | The files that do not clash are copied first. The job then pauses ("Needs an answer"), the Operations tab comes up, and Keep both / Replace / Skip / Replace if newer / Resolve conflicts… are right under its progress bar. |
+| 5 | Click Replace there. | The clashing files are replaced; the job finishes. |
+| 6 | Set How to ask = Operations tab only and repeat. | Nothing opens by itself except the Operations tab; the same choices are on the job's row. |
+| 7 | Set Use the default + Skip and repeat. | No question at all; clashing files are left alone, the report says so. Try Replace and Keep both too. |
+| 8 | Narrow the window slowly with a file selected. | First the colour dots fold into one Tags button (its menu lists the same tags and tags the selection). Only when it is still too narrow do the action buttons go into the "…" menu. |
+
+## Look at (tests cannot judge these)
+
+- Wording of the three ways of asking, and whether the pause at the progress bar is easy to notice.
+- That the choices under the progress bar fit at the hub's smallest height.
+- The Tags button's look and place; the window width where the dots fold.
+
+## Known edge cases
+
+- Only "Pause at the progress bar" copies the non-clashing files first; the dialog and Operations-tab styles ask before anything is copied. After the answer the bar restarts from 0 for the clashing files.
+- A restart while the job waits asks again; files already copied are not touched.
+- Per-file choices and Compare are only in the dialog ("Resolve conflicts…").
+- The dialog is not shown while another conflict dialog is open; that job waits on its Operations row.
+- Not seen on screen by the author.
+
+## Result
+
+Pass / fail / notes.
+
+## Clean up
+
+```powershell
+Remove-Item -Recurse -Force "D:\Playbooks\data"
+```
