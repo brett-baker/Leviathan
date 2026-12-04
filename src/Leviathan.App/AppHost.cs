@@ -838,6 +838,7 @@ internal sealed class AppHost
                     : new ProcessEntry("Media process", "Not started", null, 0, "Starts when a folder with video or audio is shown"),
             ]);
         var mediaBackground = new MediaBackground(() => built is { IsMediaHostStarted: true } host ? host.MediaHost : null, () => built!.MediaHost);
+        background.Threads = () => built?.Settings.Current.Performance.MaxBackgroundJobs ?? 2;
         background.Media = () => mediaBackground.Latest;
         background.RefreshMedia = mediaBackground.Refresh;
         background.RetryMediaAsync = mediaBackground.RetryAsync;

@@ -387,10 +387,17 @@ internal sealed partial class StatusHubPanel : UserControl
         NetworkText.Text = view.Network;
         PauseAllButton.IsEnabled = view.AnyActive && !view.AllPaused;
         ResumeAllButton.IsEnabled = view.AllPaused || _background.PausedIds().Count > 0;
-        TasksEmpty.Visibility = view.Tasks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (_shownBackground is null || !_shownBackground.Tasks.SequenceEqual(view.Tasks))
+        var slots = view.Slots ?? [];
+        var waiting = view.Waiting ?? [];
+        WaitingHeader.Visibility = waiting.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (_shownBackground?.Slots is null || !_shownBackground.Slots.SequenceEqual(slots))
         {
-            TaskList.ItemsSource = view.Tasks;
+            SlotList.ItemsSource = slots;
+        }
+
+        if (_shownBackground?.Waiting is null || !_shownBackground.Waiting.SequenceEqual(waiting))
+        {
+            TaskList.ItemsSource = waiting;
         }
 
         if (_shownBackground is null || !(_shownBackground.Quarantined ?? []).SequenceEqual(view.Quarantined ?? []))

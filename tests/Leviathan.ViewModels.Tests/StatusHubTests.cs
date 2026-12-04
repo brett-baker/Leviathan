@@ -290,6 +290,35 @@ public sealed class OperationsModelTests
     }
 
     [Fact]
+    public void FinishedBackgroundJobs_JoinTheHistory_ButRunningOnesStayInTheBackgroundTab_AndFailuresDoNotBadge()
+    {
+        var model = new OperationsModel();
+        model.Apply(Job(JobState.Running, "Count C-a", JobLane.Background));
+        Assert.Empty(model.Entries);
+
+        model.Apply(Job(JobState.Completed, "Count C-b", JobLane.Background));
+        model.Apply(Job(JobState.Failed, "Count C-c", JobLane.Background));
+
+        Assert.Equal(["Count C-b", "Count C-c"], model.Entries.Select(e => e.Title).Order());
+        Assert.Equal(0, model.UnseenFailures);
+    }
+
+    [Fact]
+    public void BackgroundHistory_IsKeptSeparately_SoItNeverPushesOutTheOperations()
+    {
+        var model = new OperationsModel();
+        model.Apply(Job(JobState.Completed, "my copy"));
+        for (var i = 0; i < OperationsModel.BackgroundFinishedKept + 20; i++)
+        {
+            model.Apply(Job(JobState.Completed, $"size {i}", JobLane.Background));
+        }
+
+        var titles = model.Entries.Select(e => e.Title).ToList();
+        Assert.Contains("my copy", titles);
+        Assert.Equal(OperationsModel.BackgroundFinishedKept + 1, titles.Count);
+    }
+
+    [Fact]
     public void OnlyTheNewestFinishedJobs_AreKept_ButActiveOnesAreNever_Dropped()
     {
         var model = new OperationsModel();

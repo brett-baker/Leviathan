@@ -29,7 +29,7 @@ public sealed class BackgroundModelTests
     }
 
     [Fact]
-    public void Tasks_ListRunningFirst_ThenWaiting_Paused_Queued_AndFinishedLast()
+    public void Tasks_ListRunningFirst_ThenWaiting_Paused_Queued_AndFinishedOnesAreNotListed()
     {
         var model = new BackgroundModel();
         model.Apply(Job(JobState.Completed, "done"));
@@ -38,7 +38,7 @@ public sealed class BackgroundModelTests
         model.Apply(Job(JobState.Running, "running"));
         model.Apply(Job(JobState.Waiting, "waiting"));
 
-        Assert.Equal(["running", "waiting", "paused", "queued", "done"], model.View().Tasks.Select(t => t.Title));
+        Assert.Equal(["running", "waiting", "paused", "queued"], model.View().Tasks.Select(t => t.Title));
     }
 
     [Fact]
@@ -54,8 +54,7 @@ public sealed class BackgroundModelTests
         Assert.False(tasks["r"].CanResume);
         Assert.True(tasks["p"].CanResume);
         Assert.False(tasks["p"].CanPause);
-        Assert.False(tasks["c"].CanPause);
-        Assert.False(tasks["c"].CanResume);
+        Assert.DoesNotContain("c", tasks.Keys);
     }
 
     [Fact]
@@ -142,7 +141,7 @@ public sealed class BackgroundModelTests
     }
 
     [Fact]
-    public void FinishedJobs_AreKeptInSmallNumber()
+    public void FinishedJobs_AreLeftToTheQueueHistory()
     {
         var model = new BackgroundModel();
         for (var i = 0; i < 20; i++)
@@ -150,7 +149,7 @@ public sealed class BackgroundModelTests
             model.Apply(Job(JobState.Completed, $"done {i}"));
         }
 
-        Assert.Equal(BackgroundModel.FinishedKept, model.View().Tasks.Count);
+        Assert.Empty(model.View().Tasks);
     }
 
     [Fact]
@@ -262,5 +261,29 @@ public sealed class BackgroundModelTests
 
         batch = new ContactSheetBatchStats(@"D:\out", 5, 12, 0, false, null);
         Assert.Equal(@"Stopped after 5 of 12 in D:\out", model.View().ContactSheets);
+    }
+
+    [Fact]
+    public void TheTab_HasARowForEachThread_RunningJobsFirst_TheRestIdle()
+    {
+        var model = new BackgroundModel { Threads = () => 3 };
+        model.Apply(Job(JobState.Running, "r"));
+        model.Apply(Job(JobState.Queued, "q"));
+
+        var view = model.View();
+        Assert.Equal(["Thread 1", "Thread 2", "Thread 3"], view.Slots!.Select(s => s.Label));
+        Assert.Equal(["r", "Idle", "Idle"], view.Slots!.Select(s => s.Text));
+        Assert.Equal(["q"], view.Waiting!.Select(w => w.Title));
+    }
+
+    [Fact]
+    public void ChangingTheThreadSetting_ChangesTheNumberOfRows()
+    {
+        var threads = 2;
+        var model = new BackgroundModel { Threads = () => threads };
+        Assert.Equal(2, model.View().Slots!.Count);
+
+        threads = 5;
+        Assert.Equal(5, model.View().Slots!.Count);
     }
 }

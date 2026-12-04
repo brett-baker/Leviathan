@@ -17,6 +17,27 @@ public sealed record BackgroundTaskEntry(Guid Id, string Title, JobState State, 
     public bool CanPauseOrResume => CanPause || CanResume;
 }
 
+/// <summary>One worker thread of the background lane: the job it is on, or idle.</summary>
+/// <param name="Number">1-based, so "Thread 1".</param>
+/// <param name="Task">The running job, or null while the thread is idle.</param>
+public sealed record BackgroundSlot(int Number, BackgroundTaskEntry? Task)
+{
+    /// <summary>The label of the row.</summary>
+    public string Label => $"Thread {Number}";
+
+    /// <summary>What the thread is doing, one line.</summary>
+    public string Text => Task?.Title ?? "Idle";
+
+    /// <summary>More about it: the item it is on, or nothing while idle.</summary>
+    public string Detail => Task?.Detail ?? string.Empty;
+
+    /// <summary>Id of the job on it (for Pause), or empty.</summary>
+    public Guid JobId => Task?.Id ?? Guid.Empty;
+
+    /// <summary>True when the row has a Pause button.</summary>
+    public bool CanPause => Task is { CanPause: true };
+}
+
 /// <summary>One of the app's own processes as the Background tab shows it.</summary>
 /// <param name="Name">Worker, Shell host.</param>
 /// <param name="State">Running, idle, restarting, stopped, disabled.</param>
@@ -73,6 +94,8 @@ public sealed record ContactSheetBatchStats(string Folder, int Done, int Total, 
 /// <param name="SearchIndex">The search index line: the folders indexed for search, when each was listed, what is running or held back (spec §13).</param>
 /// <param name="SearchIndexPaused">True while the user has paused indexing.</param>
 /// <param name="SearchIndexInUse">True when at least one folder is indexed (the pause button shows).</param>
+/// <param name="Slots">One row per background thread (the setting), each on a running job or idle.</param>
+/// <param name="Waiting">Jobs that are queued, waiting or paused, not on a thread now.</param>
 public sealed record BackgroundView(
     IReadOnlyList<BackgroundTaskEntry> Tasks,
     string FolderSizes,
@@ -87,7 +110,9 @@ public sealed record BackgroundView(
     bool ContactSheetsRunning = false,
     string SearchIndex = "Not in use",
     bool SearchIndexPaused = false,
-    bool SearchIndexInUse = false);
+    bool SearchIndexInUse = false,
+    IReadOnlyList<BackgroundSlot>? Slots = null,
+    IReadOnlyList<BackgroundTaskEntry>? Waiting = null);
 
 /// <summary>
 /// What the Background tab of the status hub shows (spec §16.1): the worker's background lane (folder sizes, later metadata
@@ -100,9 +125,6 @@ public sealed class BackgroundModel
     /// <summary>The most job rows shown (a big folder queues thousands).</summary>
     public const int RowLimit = 40;
 
-    /// <summary>Finished jobs kept in the list.</summary>
-    public const int FinishedKept = 5;
-
     private static readonly TimeSpan RateWindow = TimeSpan.FromMinutes(1);
 
     private readonly Lock _gate = new();
@@ -111,6 +133,7 @@ public sealed class BackgroundModel
     private readonly Func<ThumbnailStats?> _thumbnails;
     private readonly IReadOnlyList<Func<ProcessEntry>> _processes;
     private readonly TimeProvider _time;
+    private readonly HashSet<Guid> _finishedIds = [];
     private long _order;
 
     /// <summary>Creates the model.</summary>
@@ -123,6 +146,9 @@ public sealed class BackgroundModel
         _processes = processes ?? [];
         _time = time ?? TimeProvider.System;
     }
+
+    /// <summary>How many background threads the setting allows (the Background tab has a row for each); 2 until set.</summary>
+    public Func<int>? Threads { get; set; }
 
     /// <summary>Reads the network numbers; set once the folder cache and the watcher exist (they are made after this model).</summary>
     public Func<NetworkStats?>? Network { get; set; }
@@ -168,14 +194,27 @@ public sealed class BackgroundModel
 
         lock (_gate)
         {
-            var wasFinished = _jobs.TryGetValue(job.Id, out var before) && IsFinished(before.Job.State);
-            _jobs[job.Id] = (job, ++_order);
+            var wasFinished = _finishedIds.Contains(job.Id);
+            if (IsFinished(job.State))
+            {
+                // What happened to a finished job is told in the Queue's history, not here.
+                _finishedIds.Add(job.Id);
+                if (_finishedIds.Count > 500)
+                {
+                    _finishedIds.Clear();
+                }
+
+                _jobs.Remove(job.Id);
+            }
+            else
+            {
+                _jobs[job.Id] = (job, ++_order);
+            }
+
             if (job.State == JobState.Completed && !wasFinished)
             {
                 _finishedAt.Enqueue(_time.GetUtcNow());
             }
-
-            Trim();
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -227,6 +266,10 @@ public sealed class BackgroundModel
         var paused = jobs.Count(j => j.State == JobState.Paused);
         var active = running + queued + paused;
         var rows = jobs.Take(RowLimit).Select(ToEntry).ToList();
+        var onThreads = rows.Where(r => r.State == JobState.Running).ToList();
+        var slotCount = Math.Max(Math.Max(1, Threads?.Invoke() ?? 2), onThreads.Count);
+        var slots = Enumerable.Range(0, slotCount).Select(i => new BackgroundSlot(i + 1, i < onThreads.Count ? onThreads[i] : null)).ToList();
+        var waiting = rows.Where(r => r.State != JobState.Running).ToList();
         return new BackgroundView(
             rows,
             FolderSizeLine(running, queued, paused, finishedRecently),
@@ -241,7 +284,9 @@ public sealed class BackgroundModel
             ContactSheets?.Invoke() is { Running: true },
             SearchIndexLine(SearchIndex?.Invoke(), SearchIndexPaused?.Invoke() == true),
             SearchIndexPaused?.Invoke() == true,
-            SearchIndex?.Invoke() is { Count: > 0 });
+            SearchIndex?.Invoke() is { Count: > 0 },
+            slots,
+            waiting);
     }
 
     private static string SearchIndexLine(IReadOnlyList<Leviathan.Search.IndexRootStatus>? roots, bool paused)
@@ -368,15 +413,6 @@ public sealed class BackgroundModel
     };
 
     private static bool IsFinished(JobState state) => state is JobState.Completed or JobState.Failed or JobState.Cancelled;
-
-    private void Trim()
-    {
-        var finished = _jobs.Where(j => IsFinished(j.Value.Job.State)).OrderBy(j => j.Value.Order).ToList();
-        for (var i = 0; i < finished.Count - FinishedKept; i++)
-        {
-            _jobs.Remove(finished[i].Key);
-        }
-    }
 
     private static BackgroundTaskEntry ToEntry(JobSnapshot job) => new(
         job.Id,

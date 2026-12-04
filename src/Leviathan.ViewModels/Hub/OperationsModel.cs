@@ -110,6 +110,9 @@ public sealed class OperationsModel(TimeProvider? time = null)
     /// <summary>How many finished jobs the list keeps.</summary>
     public const int FinishedKept = 50;
 
+    /// <summary>How many finished background jobs (folder sizes, checks) the history keeps besides the operations.</summary>
+    public const int BackgroundFinishedKept = 25;
+
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, (JobSnapshot Job, long Order)> _jobs = [];
     private readonly HashSet<Guid> _seenFailures = [];
@@ -122,7 +125,9 @@ public sealed class OperationsModel(TimeProvider? time = null)
     public void Apply(JobSnapshot job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        if (job.Lane != JobLane.Operations)
+        // Background jobs run in the Background tab's rows; once they end they are listed here too, so the Queue's history is the one
+        // place that says what happened (a big folder queues thousands, so they have a smaller share of the history).
+        if (job.Lane != JobLane.Operations && (job.Lane != JobLane.Background || IsActive(job.State)))
         {
             return;
         }
@@ -133,6 +138,11 @@ public sealed class OperationsModel(TimeProvider? time = null)
             // it moves to the top of the finished ones only when it ends.
             var order = _jobs.TryGetValue(job.Id, out var before) && !(IsActive(before.Job.State) && !IsActive(job.State)) ? before.Order : ++_order;
             _jobs[job.Id] = (job, order);
+            if (job.Lane == JobLane.Background)
+            {
+                _seenFailures.Add(job.Id); // a failed folder size is listed, but does not light the failure badge
+            }
+
             Trim();
         }
 
@@ -389,8 +399,14 @@ public sealed class OperationsModel(TimeProvider? time = null)
     // Finished jobs beyond the limit go, oldest first.
     private void Trim()
     {
-        var finished = _jobs.Where(j => !IsActive(j.Value.Job.State)).OrderBy(j => j.Value.Order).ToList();
-        for (var i = 0; i < finished.Count - FinishedKept; i++)
+        TrimLane(JobLane.Operations, FinishedKept);
+        TrimLane(JobLane.Background, BackgroundFinishedKept);
+    }
+
+    private void TrimLane(JobLane lane, int keep)
+    {
+        var finished = _jobs.Where(j => j.Value.Job.Lane == lane && !IsActive(j.Value.Job.State)).OrderBy(j => j.Value.Order).ToList();
+        for (var i = 0; i < finished.Count - keep; i++)
         {
             _jobs.Remove(finished[i].Key);
             _seenFailures.Remove(finished[i].Key);

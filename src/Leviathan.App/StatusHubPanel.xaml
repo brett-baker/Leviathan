@@ -189,6 +189,24 @@
       </Grid>
     </DataTemplate>
 
+    <DataTemplate x:Key="SlotTemplate" x:DataType="hub:BackgroundSlot">
+      <Grid ColumnSpacing="10" Padding="4,4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="80" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{x:Bind Label}" VerticalAlignment="Center" FontWeight="SemiBold" />
+        <StackPanel Grid.Column="1" Spacing="1">
+          <TextBlock Text="{x:Bind Text}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+        <Button Grid.Column="2" Content="Pause" Tag="{x:Bind JobId}" Click="OnTaskPauseResumeClick" VerticalAlignment="Center"
+                Visibility="{x:Bind local:HubFormat.ShowBar(CanPause)}" />
+      </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="TaskTemplate" x:DataType="hub:BackgroundTaskEntry">
       <Grid ColumnSpacing="8" Padding="4,4">
         <Grid.ColumnDefinitions>
@@ -410,8 +428,11 @@
                   <Button x:Name="ResumeAllButton" Grid.Column="2" Content="Resume all" Click="OnResumeAllClick" />
                 </Grid>
                 <TextBlock x:Name="FolderSizeText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <ListView AutomationProperties.Name="Background tasks" x:Name="TaskList" SelectionMode="None" ItemTemplate="{StaticResource TaskTemplate}" MaxHeight="260" />
-                <TextBlock x:Name="TasksEmpty" Text="No background work right now." Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,0,0,0" />
+                <!-- One row for each background thread (Settings > Operations); what has finished is in the Queue's History. -->
+                <ItemsControl AutomationProperties.Name="Background threads" x:Name="SlotList" ItemTemplate="{StaticResource SlotTemplate}" />
+                <TextBlock x:Name="WaitingHeader" Text="Waiting" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" Visibility="Collapsed" />
+                <ListView AutomationProperties.Name="Waiting background tasks" x:Name="TaskList" SelectionMode="None" ItemTemplate="{StaticResource TaskTemplate}" MaxHeight="200" />
+                <TextBlock x:Name="TasksEmpty" Visibility="Collapsed" />
               </StackPanel>
             </Border>
             <Border Style="{StaticResource SectionCardStyle}">
