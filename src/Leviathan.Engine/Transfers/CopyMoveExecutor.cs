@@ -487,10 +487,15 @@ public sealed class CopyMoveExecutor : IJobExecutor
 
         // The copy is read back and compared before anything else happens (spec §12.1 step 6): a move deletes its original only after
         // this passes, so a bad copy is removed and the original is kept.
-        if (method != VerifyMethod.None && !await _verifier.VerifyAsync(Io(source), Io(target), method, result.SourceHash, ct).ConfigureAwait(false))
+        // The bar waits while the file is read back, so the line says so: a check is not a stall.
+        if (method != VerifyMethod.None)
         {
-            TryDelete(Io(target));
-            throw new VerifyFailedException($"The copy of {source.Name} did not match the original, so the {(run.Move ? "original was kept" : "copy was removed")}.");
+            run.Publish($"Verifying {source.Name}");
+            if (!await _verifier.VerifyAsync(Io(source), Io(target), method, result.SourceHash, ct).ConfigureAwait(false))
+            {
+                TryDelete(Io(target));
+                throw new VerifyFailedException($"The copy of {source.Name} did not match the original, so the {(run.Move ? "original was kept" : "copy was removed")}.");
+            }
         }
 
         var verifiedAt = begun is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
