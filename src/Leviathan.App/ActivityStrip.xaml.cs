@@ -36,6 +36,15 @@ public sealed partial class ActivityStrip : UserControl
     /// <summary>Raised when "Details" of a job's clash bar is clicked: the window opens the conflict dialog.</summary>
     public event EventHandler<Guid>? ConflictDetailsRequested;
 
+    /// <summary>Open the expanded form as soon as the next job shows up (set when a copy starts and the user asked to be asked at the progress bar, so its graph is there from the start).</summary>
+    public bool ExpandWhenJobAppears
+    {
+        get => _expandUntil > Environment.TickCount64;
+        set => _expandUntil = value ? Environment.TickCount64 + 10_000 : 0;
+    }
+
+    private long _expandUntil;
+
     /// <summary>The rule the clash bar's list starts on (the user's default).</summary>
     public Func<Leviathan.Contracts.ConflictPolicy> ConflictDefault { get; set; } = () => Leviathan.Contracts.ConflictPolicy.KeepBoth;
 
@@ -124,6 +133,11 @@ public sealed partial class ActivityStrip : UserControl
         if (lines.Count == 0)
         {
             IsExpanded = false;
+        }
+        else if (_expandUntil > Environment.TickCount64)
+        {
+            _expandUntil = 0;
+            IsExpanded = true;
         }
 
         if (!_expanded)

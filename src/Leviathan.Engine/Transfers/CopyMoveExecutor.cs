@@ -97,7 +97,8 @@ public sealed class CopyMoveExecutor : IJobExecutor
 
         var deferred = _plans.TryLoad(DeferredId(plan.JobId));
         var deferredSources = deferred?.Items.Where(i => i.Steps.Any(st => st.Clash)).Select(i => i.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var first = await RunPlanAsync(context, plan, request, destination, deferredSources, cancellationToken).ConfigureAwait(false);
+        var clashBytes = deferred is null ? 0 : deferred.Items.SelectMany(i => i.Steps).Where(st => st.Clash && st.Op == PlanOp.CopyFile).Sum(st => st.Size);
+        var first = await RunPlanAsync(context, plan, request, destination, deferredSources, cancellationToken, 0, clashBytes).ConfigureAwait(false);
         if (first.Stopped is { } stopped)
         {
             return stopped;
@@ -112,7 +113,7 @@ public sealed class CopyMoveExecutor : IJobExecutor
             var answer = await context.AskConflictsAsync([.. clashes.Take(MaxListedClashes)], clashes.Count, cancellationToken).ConfigureAwait(false);
             var second = await Task.Run(() => _planner.ResolveClashes(OnlyClashes(deferred), answer, cancellationToken), cancellationToken).ConfigureAwait(false);
             _journal.Delete(second.JobId);
-            var rest = await RunPlanAsync(context, second, request, destination, null, cancellationToken).ConfigureAwait(false);
+            var rest = await RunPlanAsync(context, second, request, destination, null, cancellationToken, plan.BytesTotal, Math.Max(0, clashBytes - second.BytesTotal)).ConfigureAwait(false);
             if (rest.Stopped is { } stoppedLater)
             {
                 return stoppedLater;
@@ -134,11 +135,11 @@ public sealed class CopyMoveExecutor : IJobExecutor
     private sealed record PhaseResult(JobOutcome? Stopped, List<string> Failures);
 
     /// <summary>Runs every item of <paramref name="plan"/> in order, resuming from its journal. <paramref name="deferredSources"/> are items whose clashes are asked about later, so their result is reported then.</summary>
-    private async Task<PhaseResult> RunPlanAsync(JobContext context, TransferPlan plan, JobRequest request, LocationPath destination, HashSet<string>? deferredSources, CancellationToken cancellationToken)
+    private async Task<PhaseResult> RunPlanAsync(JobContext context, TransferPlan plan, JobRequest request, LocationPath destination, HashSet<string>? deferredSources, CancellationToken cancellationToken, long baseBytes = 0, long extraTotal = 0)
     {
         var failures0 = new List<string>();
         var progress = _journal.Load(plan.JobId);
-        var run = new Run(context, plan) { Throttle = _bandwidth?.CreateThrottle(context.Job.DeviceKey, request.BytesPerSecondLimit) };
+        var run = new Run(context, plan) { Throttle = _bandwidth?.CreateThrottle(context.Job.DeviceKey, request.BytesPerSecondLimit), BaseDone = baseBytes, BaseTotal = baseBytes, ExtraTotal = extraTotal };
         run.Publish(null);
         if (!_fs.Directory.Exists(Io(destination)))
         {
@@ -530,6 +531,15 @@ public sealed class CopyMoveExecutor : IJobExecutor
 
         public Func<int, CancellationToken, ValueTask>? Throttle { get; init; }
 
+        /// <summary>Bytes already done in an earlier phase of the job (the clashes asked about after copying), so the bar goes on from there.</summary>
+        public long BaseDone { get; init; }
+
+        /// <summary>Bytes of later phases still to come (the clashes), so the total, and the percent, do not jump when they are added.</summary>
+        public long ExtraTotal { get; init; }
+
+        /// <summary>Bytes of earlier phases, in the total.</summary>
+        public long BaseTotal { get; init; }
+
         public int ItemsDone { get; set; }
 
         public void AddBytes(long bytes)
@@ -541,7 +551,7 @@ public sealed class CopyMoveExecutor : IJobExecutor
         public void Publish(string? current)
         {
             _current = current ?? _current;
-            context.Report(_bytesDone, plan.BytesTotal, ItemsDone, plan.Items.Count, _current);
+            context.Report(BaseDone + _bytesDone, BaseTotal + plan.BytesTotal + ExtraTotal, ItemsDone, plan.Items.Count, _current);
         }
     }
 }

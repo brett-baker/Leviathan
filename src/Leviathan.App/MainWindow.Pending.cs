@@ -14,6 +14,12 @@ public sealed partial class MainWindow
     /// </summary>
     private void OnTransferSubmitted(object? sender, TransferSubmitted submitted) => OnUi(() =>
     {
+        // Asking at the progress bar: show the strip with its graph from the start of the copy, so the question appears where the progress is.
+        if (App.Host.Settings.Current.Performance is { ConflictMode: ConflictMode.Ask, ConflictAskInProgress: true } && submitted.Kind is Leviathan.Contracts.JobKind.Copy or Leviathan.Contracts.JobKind.Move)
+        {
+            Strip.ExpandWhenJobAppears = true;
+        }
+
         var pending = App.Host.Pending;
         if (App.Host.Settings.Current.Files.UiUpdates != UiUpdateMode.Immediate || pending.Knows(submitted.Job))
         {

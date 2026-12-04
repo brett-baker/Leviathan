@@ -294,6 +294,25 @@ public sealed class ConflictTests
     }
 
     [Fact]
+    public async Task Job_AskAfterCopying_TheBarStopsShortOfTheClashes_AndGoesOnFromThereAfterTheAnswer()
+    {
+        var fs = Disk();
+        fs.AddFile(@"C:\src\fresh.txt", File("fresh", New));
+        await using var host = Start(fs);
+        var job = host.Submit(new JobRequest(JobKind.Copy, [@"C:\src\fresh.txt", @"C:\src\a.txt"], @"C:\dst") { Conflict = ConflictPolicy.Ask, AskAfterCopying = true }, JobLane.Operations, null, "copy");
+
+        Assert.True(await UntilAsync(() => Asked(host, job.Id) is not null));
+        var waiting = host.Snapshot(host.Scheduler.Find(job.Id)!);
+        Assert.Equal(10, waiting.BytesTotal);
+        Assert.Equal(5, waiting.BytesDone);
+
+        host.AnswerConflicts(job.Id, Asked(host, job.Id)!.Id, new ConflictAnswer(ConflictPolicy.Replace));
+        Assert.True(await UntilAsync(() => host.Scheduler.Find(job.Id)!.IsFinished));
+        var done = host.Snapshot(host.Scheduler.Find(job.Id)!);
+        Assert.Equal(done.BytesTotal, done.BytesDone);
+    }
+
+    [Fact]
     public async Task Job_AskAfterCopying_Skip_LeavesTheExistingFilesAlone()
     {
         var fs = Disk();
