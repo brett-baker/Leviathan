@@ -266,6 +266,11 @@ internal sealed partial class SettingsSheet : UserControl
             PerDeviceBox.Value = perf.MaxPerDevice;
             BackgroundBox.Value = perf.MaxBackgroundJobs;
             VerifyBox.SelectedIndex = (int)perf.Verify;
+            ConflictModeBox.SelectedIndex = (int)perf.ConflictMode;
+            ConflictAskBox.SelectedIndex = (int)perf.ConflictAsk;
+            ConflictDefaultBox.SelectedIndex = Array.FindIndex(ConflictDefaults, p => p == perf.ConflictDefault);
+            ConflictAskCard.Visibility = perf.ConflictMode == ConflictMode.Ask ? Visibility.Visible : Visibility.Collapsed;
+            ConflictDefaultCard.Visibility = Visibility.Visible;
             BandwidthBox.Value = perf.BandwidthMBps;
             ScheduleSwitch.IsOn = perf.ScheduleEnabled;
             ScheduleLimitBox.Value = perf.ScheduleMBps;
@@ -583,10 +588,13 @@ internal sealed partial class SettingsSheet : UserControl
             return;
         }
 
-        OperationsNote.Text = "A window that ends earlier than it starts runs past midnight. What to do on a name conflict is asked in the conflict dialog; a standing default is not a setting yet.";
+        OperationsNote.Text = "A window that ends earlier than it starts runs past midnight.";
         var running = Whole(RunningBox, 3);
         var perDevice = Whole(PerDeviceBox, 1);
         var background = Whole(BackgroundBox, 2);
+        var conflictMode = ConflictModeBox.SelectedIndex < 0 ? ConflictMode.Ask : (ConflictMode)ConflictModeBox.SelectedIndex;
+        var conflictAsk = ConflictAskBox.SelectedIndex < 0 ? ConflictAskStyle.Dialog : (ConflictAskStyle)ConflictAskBox.SelectedIndex;
+        var conflictDefault = ConflictDefaultBox.SelectedIndex is >= 0 and < 6 ? ConflictDefaults[ConflictDefaultBox.SelectedIndex] : Leviathan.Contracts.ConflictPolicy.KeepBoth;
         var verify = VerifyBox.SelectedIndex < 0 ? Leviathan.Contracts.VerifyMode.Default : (Leviathan.Contracts.VerifyMode)VerifyBox.SelectedIndex;
         var limit = Whole(BandwidthBox, 0);
         var scheduled = ScheduleSwitch.IsOn;
@@ -599,6 +607,9 @@ internal sealed partial class SettingsSheet : UserControl
                 MaxPerDevice = perDevice,
                 MaxBackgroundJobs = background,
                 Verify = verify,
+                ConflictMode = conflictMode,
+                ConflictAsk = conflictAsk,
+                ConflictDefault = conflictDefault,
                 BandwidthMBps = limit,
                 ScheduleEnabled = scheduled,
                 ScheduleFrom = from,
@@ -607,6 +618,17 @@ internal sealed partial class SettingsSheet : UserControl
             }).Clamped(),
         });
     }
+
+    // The order of the "Default" box (the same order as the conflict dialog's rules).
+    private static readonly Leviathan.Contracts.ConflictPolicy[] ConflictDefaults =
+    [
+        Leviathan.Contracts.ConflictPolicy.KeepBoth,
+        Leviathan.Contracts.ConflictPolicy.Replace,
+        Leviathan.Contracts.ConflictPolicy.Skip,
+        Leviathan.Contracts.ConflictPolicy.ReplaceIfNewer,
+        Leviathan.Contracts.ConflictPolicy.ReplaceIfLarger,
+        Leviathan.Contracts.ConflictPolicy.ReplaceIfDifferent,
+    ];
 
     private async void OnMediaChanged(NumberBox sender, NumberBoxValueChangedEventArgs args) => await SaveMediaAsync();
 

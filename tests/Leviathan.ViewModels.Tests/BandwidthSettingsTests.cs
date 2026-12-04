@@ -41,4 +41,25 @@ public sealed class BandwidthSettingsTests
         Assert.Equal(TimeSpan.FromHours(22), settings.ScheduleFrom);
         Assert.Equal(VerifyMode.Default, settings.Verify);
     }
+
+    [Fact]
+    public void Conflicts_ByDefault_AskInADialog_AndKeepBothWhenNotAsking()
+    {
+        var settings = new PerformanceSettings();
+
+        Assert.Equal(ConflictMode.Ask, settings.ConflictMode);
+        Assert.Equal(ConflictAskStyle.Dialog, settings.ConflictAsk);
+        Assert.Equal(ConflictPolicy.KeepBoth, settings.ConflictDefault);
+    }
+
+    [Fact]
+    public void Clamped_ConflictDefaultOfAsk_BecomesKeepBoth_AndUnknownValuesFallBack()
+    {
+        var settings = new PerformanceSettings { ConflictDefault = ConflictPolicy.Ask, ConflictMode = (ConflictMode)9, ConflictAsk = (ConflictAskStyle)9 }.Clamped();
+
+        Assert.Equal(ConflictPolicy.KeepBoth, settings.ConflictDefault);
+        Assert.Equal(ConflictMode.Ask, settings.ConflictMode);
+        Assert.Equal(ConflictAskStyle.Dialog, settings.ConflictAsk);
+        Assert.Equal(ConflictPolicy.Replace, new PerformanceSettings { ConflictDefault = ConflictPolicy.Replace }.Clamped().ConflictDefault);
+    }
 }

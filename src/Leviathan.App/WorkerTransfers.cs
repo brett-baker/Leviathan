@@ -66,6 +66,9 @@ internal sealed class WorkerTransfers : ITransferService, IDeleteService
     /// <summary>Where the verify policy of the settings is read from (set once the settings exist); copies are checked the default way until then.</summary>
     public Func<VerifyMode> VerifySource { get; set; } = () => VerifyMode.Default;
 
+    /// <summary>The user's rule for name clashes (spec §12.4): the policy, and whether to ask after copying what does not clash. Ask up front until set.</summary>
+    public Func<(ConflictPolicy Policy, bool AfterCopying)> ConflictSource { get; set; } = () => (ConflictPolicy.Ask, false);
+
     /// <summary>Tells what kind of drive a letter is, for the Delete table of spec §12.5; every drive is taken to have a Recycle Bin until it is set.</summary>
     public IVolumeInfo? Volumes { get; set; }
 
@@ -116,6 +119,7 @@ internal sealed class WorkerTransfers : ITransferService, IDeleteService
 
         try
         {
+            var conflict = ConflictSource();
             var job = new JobRequest(request.Mode == TransferMode.Move ? JobKind.Move : JobKind.Copy, [.. request.Sources.Select(s => s.Value)], request.Destination.Value)
             {
                 // A permanent error stops the job on the Skip / Retry / Skip all like this question, which the Operations tab shows
@@ -123,8 +127,9 @@ internal sealed class WorkerTransfers : ITransferService, IDeleteService
                 OnError = ErrorMode.Ask,
                 Verify = VerifySource(),
 
-                // Name clashes are asked once for the whole job, with the list of files (spec §12.4). The job never overwrites on its own.
-                Conflict = request.Replace ? ConflictPolicy.Replace : ConflictPolicy.Ask,
+                // Name clashes follow the user's setting (spec §12.4): asked once for the whole job, or settled by the default rule.
+                Conflict = request.Replace ? ConflictPolicy.Replace : conflict.Policy,
+                AskAfterCopying = !request.Replace && conflict.Policy == ConflictPolicy.Ask && conflict.AfterCopying,
             };
             var snapshot = await Task.Run(() => Connection().SubmitAsync(job), cancellationToken).ConfigureAwait(true);
             _jobs[snapshot.Id] = new Pending(job.Kind, request.Sources, request.Destination, false);

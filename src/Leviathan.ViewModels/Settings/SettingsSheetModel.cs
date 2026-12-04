@@ -70,6 +70,7 @@ public static class SettingsCatalog
         new("operations", "Jobs at once on one drive or share", "per device", "per destination", "parallel", "drive"),
         new("operations", "Background jobs at once", "background", "thumbnails", "sizes", "parallel"),
         new("operations", "Check copies against their sources", "verify", "checksum", "hash", "integrity"),
+        new("operations", "When a file already exists", "conflict", "clash", "replace", "skip", "keep both", "overwrite", "same name", "ask"),
         new("operations", "Bandwidth limits and schedule", "bandwidth", "speed", "limit", "throttle", "night", "mb"),
         new("delete", "How long deleted items are kept", "bin", "retention", "days", "purge", "soft delete"),
         new("delete", "Size limit of the bin", "bin", "gib", "purge", "soft delete", "size"),

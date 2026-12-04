@@ -271,6 +271,33 @@
                                    Info="These run quietly beside your own work. A low number keeps the file list quick.">
                   <NumberBox x:Name="BackgroundBox" Minimum="1" Maximum="8" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="OnOperationsChanged" Width="140" AutomationProperties.Name="Background jobs at once" />
                 </local:SettingCard>
+                <TextBlock Text="When a file already exists" Style="{StaticResource SectionHeader}" />
+                <local:SettingCard Glyph="&#xE8C8;" Title="Name clashes" Description="Ask what to do, or always use the default below."
+                                   Info="Ask lists the clashes and waits for you. Use the default settles every clash the same way without asking. The Operations tab can always show a waiting question.">
+                  <ComboBox x:Name="ConflictModeBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="Name clashes">
+                    <ComboBoxItem Content="Ask me" />
+                    <ComboBoxItem Content="Use the default, without asking" />
+                  </ComboBox>
+                </local:SettingCard>
+                <local:SettingCard x:Name="ConflictAskCard" Glyph="&#xE897;" Title="How to ask" Description="Where the question appears."
+                                   Info="Dialog opens at once, before anything is copied. At the progress bar, the job copies everything that does not clash first, pauses, and shows the choices on its row in the Operations tab and in the bar at the bottom. Operations tab only never opens anything by itself.">
+                  <ComboBox x:Name="ConflictAskBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="How to ask">
+                    <ComboBoxItem Content="Operations tab only" />
+                    <ComboBoxItem Content="Open a dialog" />
+                    <ComboBoxItem Content="Pause at the progress bar" />
+                  </ComboBox>
+                </local:SettingCard>
+                <local:SettingCard x:Name="ConflictDefaultCard" Glyph="&#xE7B3;" Title="Default" Description="Used when you do not ask, and the choice the question starts on."
+                                   Info="Keep both never overwrites anything. Replace and the replace-if rules overwrite files at the destination.">
+                  <ComboBox x:Name="ConflictDefaultBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="Default for name clashes">
+                    <ComboBoxItem Content="Keep both" />
+                    <ComboBoxItem Content="Replace" />
+                    <ComboBoxItem Content="Skip" />
+                    <ComboBoxItem Content="Replace if newer" />
+                    <ComboBoxItem Content="Replace if larger" />
+                    <ComboBoxItem Content="Replace if different" />
+                  </ComboBox>
+                </local:SettingCard>
                 <TextBlock Text="Safety and speed" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE73E;" Title="Check copies against their sources" Description="Read the copy back to make sure it matches."
                                    Info="Default checks every move, and every copy to or from a share. Full checks every file in full. Off skips the check for copies; moves are always checked before the source is deleted.">

@@ -171,6 +171,15 @@ public sealed record PerformanceSettings
     /// <summary>How hard copies are checked against their sources (spec §12.1 step 6); moves are always checked.</summary>
     public Leviathan.Contracts.VerifyMode Verify { get; init; } = Leviathan.Contracts.VerifyMode.Default;
 
+    /// <summary>Ask about name clashes, or settle them by <see cref="ConflictDefault"/> (spec §12.4).</summary>
+    public ConflictMode ConflictMode { get; init; } = ConflictMode.Ask;
+
+    /// <summary>Where the question appears when <see cref="ConflictMode"/> is Ask.</summary>
+    public ConflictAskStyle ConflictAsk { get; init; } = ConflictAskStyle.Dialog;
+
+    /// <summary>The rule used without asking; never Ask. Keep both overwrites nothing.</summary>
+    public Leviathan.Contracts.ConflictPolicy ConflictDefault { get; init; } = Leviathan.Contracts.ConflictPolicy.KeepBoth;
+
     /// <summary>The limits as the worker takes them: the default limit plus the scheduled window when it is on.</summary>
     public Leviathan.Contracts.BandwidthSettings ToBandwidth()
     {
@@ -190,12 +199,38 @@ public sealed record PerformanceSettings
         BandwidthMBps = Math.Clamp(BandwidthMBps, 0, 100_000),
         ScheduleMBps = Math.Clamp(ScheduleMBps, 0, 100_000),
         Verify = Enum.IsDefined(Verify) ? Verify : Leviathan.Contracts.VerifyMode.Default,
+        ConflictMode = Enum.IsDefined(ConflictMode) ? ConflictMode : ConflictMode.Ask,
+        ConflictAsk = Enum.IsDefined(ConflictAsk) ? ConflictAsk : ConflictAskStyle.Dialog,
+        ConflictDefault = Enum.IsDefined(ConflictDefault) && ConflictDefault != Leviathan.Contracts.ConflictPolicy.Ask ? ConflictDefault : Leviathan.Contracts.ConflictPolicy.KeepBoth,
         ScheduleFrom = ScheduleFrom < TimeSpan.Zero || ScheduleFrom >= TimeSpan.FromDays(1) ? TimeSpan.FromHours(22) : ScheduleFrom,
         ScheduleTo = ScheduleTo < TimeSpan.Zero || ScheduleTo >= TimeSpan.FromDays(1) ? TimeSpan.FromHours(6) : ScheduleTo,
     };
 }
 
 /// <summary>Files and folders page (spec §17.2).</summary>
+/// <summary>Whether a name clash in a copy or move is put to the user or settled by a standing rule (spec §12.4, §17).</summary>
+public enum ConflictMode
+{
+    /// <summary>Ask: the job lists the clashes and waits for an answer, shown the way <see cref="ConflictAskStyle"/> says.</summary>
+    Ask,
+
+    /// <summary>Use the default rule, <see cref="PerformanceSettings.ConflictDefault"/>, without asking.</summary>
+    UseDefault,
+}
+
+/// <summary>Where the question about name clashes appears. It is always also available from the Operations tab.</summary>
+public enum ConflictAskStyle
+{
+    /// <summary>Only on the job's row in the Operations tab.</summary>
+    OperationsTab,
+
+    /// <summary>A dialog opens as soon as the job has found clashes (the job asks before copying anything).</summary>
+    Dialog,
+
+    /// <summary>The job copies everything it can, then pauses, and the choices appear at its progress bar.</summary>
+    WithProgress,
+}
+
 /// <summary>When the file list shows what a delete, move or copy will do.</summary>
 public enum UiUpdateMode
 {
