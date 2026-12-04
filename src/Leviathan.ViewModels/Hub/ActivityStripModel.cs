@@ -42,7 +42,8 @@ public sealed record StripLine(Guid? JobId, int ColorIndex, double Fraction, Str
 /// <param name="NeedsAttention">The job has a question or a failure to look at.</param>
 /// <param name="Trace">Speed samples: position along the bar (0 to 1) and bytes a second.</param>
 /// <param name="Ceiling">The speed that reaches the top of the graph; follows the recent speed so slow stretches stay readable.</param>
-public sealed record StripCard(Guid JobId, int ColorIndex, string Title, string Current, string Stats, string Speed, double Fraction, bool CanCancel, StripLineStyle Style, bool NeedsAttention, IReadOnlyList<(double X, double Speed)> Trace, double Ceiling);
+/// <param name="ConflictCount">How many name clashes the job waits on an answer for (0 = none); the expanded card shows a bar to answer them.</param>
+public sealed record StripCard(Guid JobId, int ColorIndex, string Title, string Current, string Stats, string Speed, double Fraction, bool CanCancel, StripLineStyle Style, bool NeedsAttention, IReadOnlyList<(double X, double Speed)> Trace, double Ceiling, int ConflictCount = 0);
 
 /// <summary>
 /// What the activity strip under the address bar draws (spec §12.6): one thin line per running job, at most
@@ -147,7 +148,8 @@ public sealed class ActivityStripModel
             StyleOf(entry),
             entry.NeedsAttention,
             trace,
-            CeilingOf(trace, speed));
+            CeilingOf(trace, speed),
+            entry.Conflicts is { } conflicts && entry.State is JobState.Running or JobState.Waiting ? conflicts.TotalCount : 0);
     }
 
     // The top of the graph follows what the job is doing now: the fastest of the latest samples (with a little headroom), but never

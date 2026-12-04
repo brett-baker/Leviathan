@@ -60,6 +60,21 @@ public sealed partial class MainWindow
         // A click on the lines expands the strip into a card per job (speed along the whole bar, a cancel cross); the icon there opens the Operations panel.
         Strip.JobRequested += (_, _) => Strip.IsExpanded = true;
         Strip.CancelRequested += async (_, id) => await App.Host.Transfers.CancelAsync(id);
+        Strip.ConflictDefault = () => App.Host.Settings.Current.Performance.ConflictDefault;
+        Strip.ConflictAnswered += async (_, answer) =>
+        {
+            if (App.Host.Operations.Entries.FirstOrDefault(e => e.Id == answer.JobId) is { } entry)
+            {
+                await App.Host.JobActions.AnswerConflictsAsync(entry, new Leviathan.Contracts.ConflictAnswer(answer.Rule));
+            }
+        };
+        Strip.ConflictDetailsRequested += (_, id) =>
+        {
+            if (Content?.XamlRoot is { } root && App.Host.Operations.Entries.FirstOrDefault(e => e.Id == id) is { } entry)
+            {
+                _ = ConflictPrompt.ShowAsync(root, entry, App.Host.Settings.Current.Performance.ConflictDefault);
+            }
+        };
         Strip.OperationsRequested += (_, _) => Run(CommandIds.HubToggle, parameter: HubTab.Operations); // opens the list, or closes it when it is showing
 
         // The panel (four tabs of XAML) is not part of cold start (spec 3.1): it is built a moment after the window is up, while
@@ -519,20 +534,23 @@ public sealed partial class MainWindow
             return;
         }
 
-        // A name clash the user asked to be shown in a dialog opens that dialog (spec §12.4), and the Operations tab too when they also asked
-        // for the choices at the progress bar; with neither, or for any other question, the Operations tab comes up, where the clash has its choices.
+        // A name clash is shown the ways the user ticked (spec §12.4): the dialog opens, and/or the progress strip opens with the clash bar under
+        // the job's card. With neither ticked, or for any other question, the Operations tab comes up, where the clash has its choices.
         var performance = App.Host.Settings.Current.Performance;
-        var dialogFor = performance.ConflictAskDialog
-            ? App.Host.Operations.Entries.FirstOrDefault(e => e.Conflicts is { } c && fresh.Contains(c.Id))
-            : null;
-        if (dialogFor is not null && Content?.XamlRoot is { } root)
+        var clash = App.Host.Operations.Entries.FirstOrDefault(e => e.Conflicts is { } c && fresh.Contains(c.Id));
+        if (clash is not null && (performance.ConflictAskDialog || performance.ConflictAskInProgress))
         {
-            _ = ConflictPrompt.ShowAsync(root, dialogFor, performance.ConflictDefault);
-            if (!performance.ConflictAskInProgress)
+            if (performance.ConflictAskDialog && Content?.XamlRoot is { } root)
             {
-                fresh.RemoveAll(id => dialogFor.Conflicts?.Id == id);
+                _ = ConflictPrompt.ShowAsync(root, clash, performance.ConflictDefault);
             }
 
+            if (performance.ConflictAskInProgress)
+            {
+                Strip.IsExpanded = true;
+            }
+
+            fresh.RemoveAll(id => clash.Conflicts?.Id == id);
             if (fresh.Count == 0)
             {
                 return;

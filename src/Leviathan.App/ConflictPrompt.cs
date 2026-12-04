@@ -38,6 +38,7 @@ internal static class ConflictPrompt
                 CloseButtonText = "Decide later",
                 DefaultButton = ContentDialogButton.Primary,
             };
+            dialog.Resources["ContentDialogMaxWidth"] = 960.0;
             if (await dialog.ShowAsync() == ContentDialogResult.Primary)
             {
                 await App.Host.JobActions.AnswerConflictsAsync(entry, model.ToAnswer());

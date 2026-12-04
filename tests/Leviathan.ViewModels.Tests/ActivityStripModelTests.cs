@@ -230,4 +230,15 @@ public sealed class ActivityStripModelTests
         Assert.Equal(JobPalette.KindIndex(JobKind.Delete), JobPalette.KindIndex(JobKind.Purge));
         Assert.Equal(JobPalette.KindIndex(JobKind.Move), JobPalette.KindIndex(JobKind.Restore));
     }
+
+    [Fact]
+    public void Cards_AJobWaitingOnNameClashes_CarriesTheNumber_SoTheStripCanAnswerThem()
+    {
+        var conflicts = new JobConflicts(Guid.NewGuid(), [new ConflictItem("a", "b", 1, DateTimeOffset.UnixEpoch, 1, DateTimeOffset.UnixEpoch)], 4);
+        var (_, strip) = Make(Job(JobState.Running, done: 5, total: 10) with { Conflicts = conflicts }, Job(JobState.Running, done: 5, total: 10));
+
+        var (cards, _) = strip.Cards();
+
+        Assert.Equal([4, 0], cards.Select(c => c.ConflictCount).OrderByDescending(n => n));
+    }
 }

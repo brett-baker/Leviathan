@@ -30,10 +30,19 @@ public sealed partial class ActivityStrip : UserControl
     /// <summary>Raised when the cancel cross of a job is clicked.</summary>
     public event EventHandler<Guid>? CancelRequested;
 
+    /// <summary>Raised when a rule is applied to the name clashes a job waits on (job id, rule), from the bar under its card.</summary>
+    public event EventHandler<(Guid JobId, Leviathan.Contracts.ConflictPolicy Rule)>? ConflictAnswered;
+
+    /// <summary>Raised when "Details" of a job's clash bar is clicked: the window opens the conflict dialog.</summary>
+    public event EventHandler<Guid>? ConflictDetailsRequested;
+
+    /// <summary>The rule the clash bar's list starts on (the user's default).</summary>
+    public Func<Leviathan.Contracts.ConflictPolicy> ConflictDefault { get; set; } = () => Leviathan.Contracts.ConflictPolicy.KeepBoth;
+
     /// <summary>Raised when the Operations icon is clicked.</summary>
     public event EventHandler? OperationsRequested;
 
-    private readonly Dictionary<Guid, CardView> _cards = [];
+    private readonly Dictionary<Guid, CardHost> _cards = [];
     private bool _expanded;
     private long _cardsDrawnAt;
 
@@ -141,8 +150,10 @@ public sealed partial class ActivityStrip : UserControl
             var card = cards[i];
             if (!_cards.TryGetValue(card.JobId, out var view))
             {
-                view = new CardView();
+                view = new CardHost(ConflictDefault);
                 view.CancelRequested += (_, id) => CancelRequested?.Invoke(this, id);
+                view.ConflictAnswered += (_, answer) => ConflictAnswered?.Invoke(this, answer);
+                view.ConflictDetailsRequested += (_, id) => ConflictDetailsRequested?.Invoke(this, id);
                 _cards[card.JobId] = view;
                 Cards.Children.Insert(Math.Min(Cards.Children.Count, i), view);
             }
@@ -192,6 +203,68 @@ public sealed partial class ActivityStrip : UserControl
         for (var i = 0; i < lines.Count; i++)
         {
             _views[i].Show(lines[i]);
+        }
+    }
+
+    /// <summary>One job in the expanded strip: its card, and under it the bar that answers its name clashes while it waits for that.</summary>
+    private sealed class CardHost : StackPanel
+    {
+        private readonly CardView _card = new();
+        private readonly Border _bar = new();
+        private readonly TextBlock _summary = new() { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly ComboBox _rules = new() { MinWidth = 190, MinHeight = 0, Padding = new Thickness(8, 3, 8, 3) };
+        private Guid _id;
+
+        public CardHost(Func<Leviathan.Contracts.ConflictPolicy> defaultRule)
+        {
+            Spacing = 4;
+            foreach (var option in Leviathan.ViewModels.Hub.ConflictRuleOption.All)
+            {
+                _rules.Items.Add(option.Label);
+            }
+
+            _rules.SelectedIndex = Math.Max(0, Leviathan.ViewModels.Hub.ConflictRuleOption.All.ToList().FindIndex(o => o.Policy == defaultRule()));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_rules, "What to do with the files that already exist");
+            var apply = new Button { Content = "Apply", Padding = new Thickness(12, 3, 12, 3), MinHeight = 0 };
+            var details = new HyperlinkButton { Content = "Details…", Padding = new Thickness(6, 2, 6, 2), MinHeight = 0 };
+            ToolTipService.SetToolTip(details, "See each file and choose for single files");
+            apply.Click += (_, _) =>
+            {
+                var index = _rules.SelectedIndex;
+                if (index >= 0)
+                {
+                    ConflictAnswered?.Invoke(this, (_id, Leviathan.ViewModels.Hub.ConflictRuleOption.All[index].Policy));
+                }
+            };
+            details.Click += (_, _) => ConflictDetailsRequested?.Invoke(this, _id);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            row.Children.Add(new FontIcon { Glyph = "\uE7BA", FontSize = 14, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xE8, 0xA0, 0x20)), VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(_summary);
+            row.Children.Add(_rules);
+            row.Children.Add(apply);
+            row.Children.Add(details);
+            _bar.Child = row;
+            _bar.Padding = new Thickness(10, 4, 8, 4);
+            _bar.CornerRadius = new CornerRadius(5);
+            _bar.Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"];
+            _bar.Visibility = Visibility.Collapsed;
+            Children.Add(_card);
+            Children.Add(_bar);
+            _card.CancelRequested += (_, id) => CancelRequested?.Invoke(this, id);
+        }
+
+        public event EventHandler<Guid>? CancelRequested;
+
+        public event EventHandler<(Guid JobId, Leviathan.Contracts.ConflictPolicy Rule)>? ConflictAnswered;
+
+        public event EventHandler<Guid>? ConflictDetailsRequested;
+
+        public void Show(StripCard card)
+        {
+            _id = card.JobId;
+            _card.Show(card);
+            _bar.Visibility = card.ConflictCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _summary.Text = card.ConflictCount == 1 ? "1 conflict: file already exists" : $"{card.ConflictCount:N0} conflicts: files already exist";
         }
     }
 

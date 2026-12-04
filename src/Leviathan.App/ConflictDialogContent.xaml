@@ -6,7 +6,7 @@
     xmlns:hub="using:Leviathan.ViewModels.Hub">
 
   <!-- The one conflict dialog of a job (spec 12.4): a rule for all, rules for single files, and a Compare flyout per file. -->
-  <StackPanel Spacing="10" MinWidth="560">
+  <StackPanel Spacing="10" MinWidth="760">
     <Grid ColumnSpacing="10">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
