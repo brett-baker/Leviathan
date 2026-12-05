@@ -243,7 +243,11 @@ internal sealed partial class StatusHubPanel : UserControl
         }
     }
 
-    private void OnSettingsChanged(object? sender, Leviathan.ViewModels.Settings.AppSettings settings) => DispatcherQueue.TryEnqueue(LoadQuick);
+    private void OnSettingsChanged(object? sender, Leviathan.ViewModels.Settings.AppSettings settings) => DispatcherQueue.TryEnqueue(() =>
+    {
+        LoadQuick();
+        RefreshBackground(); // the rows of the Background tab follow the number of background jobs at once
+    });
 
     // The controls take their values from the settings; their change events are ignored while they are being filled.
     private bool _loadingQuick;
@@ -593,6 +597,7 @@ internal sealed partial class StatusHubPanel : UserControl
             return;
         }
 
+        ShowDebugItem.IsChecked = App.Host.Settings.Current.General.ShowDebugActivity;
         var entries = _activity.Find(CurrentQuery());
         ActivityList.ItemsSource = entries;
         ActivityEmpty.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -602,7 +607,8 @@ internal sealed partial class StatusHubPanel : UserControl
     private ActivityQuery CurrentQuery() => new(
         (KindBox.SelectedItem as ComboBoxItem)?.Tag is string tag && Enum.TryParse<ActivityKind>(tag, out var kind) ? kind : null,
         ActivitySearch.Text,
-        EarlierBox.IsChecked == true);
+        EarlierBox.IsChecked == true,
+        App.Host.Settings.Current.General.ShowDebugActivity);
 
     private void OnActivityFilterChanged(object sender, SelectionChangedEventArgs e) => RefreshActivity();
 
@@ -637,6 +643,29 @@ internal sealed partial class StatusHubPanel : UserControl
     private void OnCopyTextClick(object sender, RoutedEventArgs e) => CopyToClipboard(ActivityLog.ExportText(_activity.Find(CurrentQuery())));
 
     private void OnCopyJsonClick(object sender, RoutedEventArgs e) => CopyToClipboard(ActivityLog.ExportJson(_activity.Find(CurrentQuery())));
+
+    private void OnExportJsonClick(object sender, RoutedEventArgs e) =>
+        ExportRequested?.Invoke(this, (ActivityLog.ExportJson(_activity.Find(CurrentQuery() with { Kind = null, IncludeEarlier = true, IncludeDebug = true })), "json"));
+
+    /// <summary>The user chose "Open a saved log": the window picks the file and loads it.</summary>
+    internal event EventHandler? ImportRequested;
+
+    private void OnImportClick(object sender, RoutedEventArgs e) => ImportRequested?.Invoke(this, EventArgs.Empty);
+
+    private async void OnShowDebugClick(object sender, RoutedEventArgs e)
+    {
+        var on = ShowDebugItem.IsChecked;
+        try
+        {
+            await App.Host.Settings.UpdateAsync(s => s with { General = s.General with { ShowDebugActivity = on } }, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Applies for this run; the file could not be written.
+        }
+
+        RefreshActivity();
+    }
 
     private void OnExportClick(object sender, RoutedEventArgs e) =>
         ExportRequested?.Invoke(this, (ActivityLog.ExportText(_activity.Find(CurrentQuery())), "txt"));

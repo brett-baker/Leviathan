@@ -23,7 +23,7 @@ public enum ActivityKind
     /// <summary>Favorites, profiles and other settings.</summary>
     Settings,
 
-    /// <summary>Something the app told the user: a finished or failed copy, an error shown.</summary>
+    /// <summary>Debug: what the app did or said for analysis (a finished or failed copy, an error shown). Shown as "Debug"; the setting can hide it.</summary>
     Message,
 
     /// <summary>Anything else.</summary>
@@ -47,7 +47,8 @@ public sealed record ActivityEntry(long Id, DateTimeOffset Time, Guid Session, A
 /// <param name="Kind">Only this kind, or null for all.</param>
 /// <param name="Text">Only entries containing this text (summary, target or command), or empty.</param>
 /// <param name="IncludeEarlier">Include the sessions kept from before this run (7 days).</param>
-public sealed record ActivityQuery(ActivityKind? Kind = null, string? Text = null, bool IncludeEarlier = false);
+/// <param name="IncludeDebug">Include the debug entries (what the app said: finished and failed jobs, errors); the setting "Show debug messages".</param>
+public sealed record ActivityQuery(ActivityKind? Kind = null, string? Text = null, bool IncludeEarlier = false, bool IncludeDebug = true);
 
 /// <summary>Where the log is kept between runs (spec §16.1: earlier sessions are kept for 7 days).</summary>
 public interface IActivityStore
@@ -119,6 +120,22 @@ public sealed class ActivityLog : IDisposable
         }
 
         var (kind, summary, location) = ActivitySummary.Describe(action.Command, action.Target);
+        if (kind is ActivityKind.Tabs or ActivityKind.View or ActivityKind.Settings)
+        {
+            return; // what tabs, views and settings did is not worth a line (they stay in the action trail of a crash report)
+        }
+
+        const string dropped = "Dropped items on ";
+        if (action.Command == "item.drop" && action.Detail is { Length: > 0 } detail && summary.StartsWith(dropped, StringComparison.Ordinal))
+        {
+            summary = $"Dropped {detail} onto {summary[dropped.Length..]}";
+        }
+
+        if (kind == ActivityKind.Navigation && action.Where is { Length: > 0 } where)
+        {
+            summary += $" · {where}";
+        }
+
         Append(new ActivityEntry(0, action.Timestamp, Session, kind, action.Command, summary, action.Target, location));
     }
 
@@ -194,12 +211,69 @@ public sealed class ActivityLog : IDisposable
                 .. _entries.Where(e =>
                     (query.IncludeEarlier || e.Session == Session)
                     && (query.Kind is null || e.Kind == query.Kind)
+                    && (query.IncludeDebug || e.Kind != ActivityKind.Message)
                     && (string.IsNullOrEmpty(text)
                         || e.Summary.Contains(text, StringComparison.OrdinalIgnoreCase)
                         || (e.Target?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false)
                         || e.Command.Contains(text, StringComparison.OrdinalIgnoreCase))),
             ];
         }
+    }
+
+    /// <summary>
+    /// Adds the entries of a file written by <see cref="ExportJson"/> (from this PC or another) as earlier sessions, so a debug log sent by
+    /// somebody can be read here. Returns how many were added; 0 for a file that is not an activity export.
+    /// </summary>
+    public int ImportJson(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        List<ActivityEntry> read = [];
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                return 0;
+            }
+
+            var session = Guid.NewGuid();
+            foreach (var row in document.RootElement.EnumerateArray())
+            {
+                if (!row.TryGetProperty("time", out var time) || !DateTimeOffset.TryParse(time.GetString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var at)
+                    || !row.TryGetProperty("summary", out var summary) || summary.GetString() is not { Length: > 0 } text)
+                {
+                    continue;
+                }
+
+                var kind = row.TryGetProperty("kind", out var k) && Enum.TryParse<ActivityKind>(k.GetString(), out var parsed) ? parsed : ActivityKind.Other;
+                read.Add(new ActivityEntry(0, at, session, kind, row.TryGetProperty("command", out var c) ? c.GetString() ?? "message" : "message", text,
+                    row.TryGetProperty("target", out var t) ? t.GetString() : null, row.TryGetProperty("location", out var l) ? l.GetString() : null,
+                    row.TryGetProperty("error", out var e) && e.ValueKind == JsonValueKind.True));
+            }
+        }
+        catch (JsonException)
+        {
+            return 0;
+        }
+
+        lock (_gate)
+        {
+            var n = 0;
+            foreach (var entry in read)
+            {
+                _entries.Add(entry with { Id = -1_000_000 - _entries.Count - n++ });
+            }
+
+            _entries.Sort(static (a, b) => b.Time.CompareTo(a.Time));
+            Trim();
+        }
+
+        if (read.Count > 0)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return read.Count;
     }
 
     /// <summary>Forgets the whole log, here and in the store.</summary>
@@ -372,6 +446,7 @@ public static class ActivitySummary
         ["nav.up"] = (ActivityKind.Navigation, "Went up one folder"),
         ["nav.reload"] = (ActivityKind.Navigation, "Reloaded the folder"),
         ["nav.go"] = (ActivityKind.Navigation, "Went to"),
+        ["nav.open"] = (ActivityKind.Navigation, "Opened folder"),
         ["sidebar.open"] = (ActivityKind.Navigation, "Opened from the sidebar"),
         ["address.focus"] = (ActivityKind.Navigation, "Edited the address"),
         ["item.open"] = (ActivityKind.Files, "Opened"),

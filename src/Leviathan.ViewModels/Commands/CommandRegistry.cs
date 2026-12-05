@@ -68,9 +68,27 @@ public sealed class CommandRegistry
             return CommandResult.Disabled;
         }
 
-        _trail.Record(id.Value, context.Target);
+        var (name, detail) = TrailEntryFor(id, context);
+        _trail.Record(name, context.Target, detail);
         await command.ExecuteAsync(context, cancellationToken).ConfigureAwait(false);
         return CommandResult.Executed;
+    }
+
+    // What the activity log should say: opening a folder is navigation, not a file action, and a drop names where it came from.
+    private static (string Name, string? Detail) TrailEntryFor(CommandId id, CommandContext context)
+    {
+        if (id == CommandIds.ItemOpen && context.Parameter is Leviathan.Core.Model.FileEntry entry && Folders.FileColumns.IsFolderLike(entry))
+        {
+            return ("nav.open", null);
+        }
+
+        if (id == CommandIds.DropItems && context.Parameter is ItemDrop { Sources.Count: > 0 } drop)
+        {
+            var from = drop.Sources[0].Parent?.Value ?? drop.Sources[0].Value;
+            return (id.Value, $"{drop.Sources.Count} item{(drop.Sources.Count == 1 ? string.Empty : "s")} from {from}");
+        }
+
+        return (id.Value, null);
     }
 
     /// <summary>

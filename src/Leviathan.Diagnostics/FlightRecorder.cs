@@ -121,7 +121,9 @@ public sealed class FlightRecorderLoggerProvider(FlightRecorder recorder) : ILog
 /// <param name="Timestamp">When it happened.</param>
 /// <param name="Command">Command name, e.g. "Navigate", "Copy", "Tag".</param>
 /// <param name="Target">What it acted on, e.g. a path.</param>
-public sealed record UserAction(DateTimeOffset Timestamp, string Command, string? Target);
+/// <param name="Where">Which tab and pane it happened in ("Tab 2, left pane"), or null.</param>
+/// <param name="Detail">More the log line needs (where a drop came from), or null.</param>
+public sealed record UserAction(DateTimeOffset Timestamp, string Command, string? Target, string? Where = null, string? Detail = null);
 
 /// <summary>The last 50 user commands. Thread-safe.</summary>
 public sealed class ActionTrail
@@ -139,14 +141,29 @@ public sealed class ActionTrail
     /// <summary>Raised after a command was recorded, on the recording thread (the session activity log listens, spec 16.1).</summary>
     public event EventHandler<UserAction>? Recorded;
 
+    /// <summary>Says which tab and pane the user is in; read when a command is recorded. Null leaves it out.</summary>
+    public Func<string?>? Where { get; set; }
+
+    private string? SafeWhere()
+    {
+        try
+        {
+            return Where?.Invoke();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NullReferenceException)
+        {
+            return null; // the window is closing; the line is logged without a place
+        }
+    }
+
     /// <summary>Records a command.</summary>
-    public void Record(string command, string? target = null)
+    public void Record(string command, string? target = null, string? detail = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(command);
         UserAction action;
         lock (_lock)
         {
-            action = new UserAction(_time.GetUtcNow(), command, target);
+            action = new UserAction(_time.GetUtcNow(), command, target, SafeWhere(), detail);
             _actions.Enqueue(action);
             while (_actions.Count > Capacity)
             {

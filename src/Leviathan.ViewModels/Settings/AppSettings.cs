@@ -71,6 +71,9 @@ public sealed record GeneralSettings
     /// <summary>Open items with a single click instead of a double click (spec §8.4).</summary>
     public bool SingleClickToOpen { get; init; }
 
+    /// <summary>List the debug entries (what the app did or said: finished and failed jobs, errors) in the Activity tab.</summary>
+    public bool ShowDebugActivity { get; init; } = true;
+
     /// <summary>Location a new tab opens; empty means Home.</summary>
     public string NewTabLocation { get; init; } = string.Empty;
 }

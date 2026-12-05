@@ -260,11 +260,11 @@
         </Grid.ColumnDefinitions>
         <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
         <SelectorBar x:Name="Tabs" SelectionChanged="OnTabSelected">
+          <SelectorBarItem Text="Quick settings" Tag="QuickSettings" />
           <SelectorBarItem x:Name="OperationsItem" Text="Queue" Tag="Operations" />
           <SelectorBarItem Text="Activity" Tag="Activity" />
           <SelectorBarItem Text="Background" Tag="Background" />
           <SelectorBarItem Text="Soft-delete bin" Tag="Deleted" />
-          <SelectorBarItem Text="Quick settings" Tag="QuickSettings" />
           <SelectorBarItem Text="Space" Tag="Space" />
         </SelectorBar>
         </ScrollViewer>
@@ -360,10 +360,7 @@
               <ComboBoxItem Content="All kinds" />
               <ComboBoxItem Content="Navigation" Tag="Navigation" />
               <ComboBoxItem Content="Files" Tag="Files" />
-              <ComboBoxItem Content="Tabs" Tag="Tabs" />
-              <ComboBoxItem Content="View" Tag="View" />
-              <ComboBoxItem Content="Settings" Tag="Settings" />
-              <ComboBoxItem Content="Messages" Tag="Message" />
+              <ComboBoxItem Content="Debug" Tag="Message" />
             </ComboBox>
             <TextBox x:Name="ActivitySearch" Grid.Column="1" PlaceholderText="Search the log" TextChanged="OnActivitySearchChanged" AutomationProperties.Name="Search the log" />
             <CheckBox x:Name="EarlierBox" Grid.Column="2" Content="Earlier sessions" MinWidth="0" Click="OnEarlierClick"
@@ -376,6 +373,10 @@
                   <MenuFlyoutItem Text="Copy as JSON" Click="OnCopyJsonClick" />
                   <MenuFlyoutSeparator />
                   <MenuFlyoutItem Text="Export to a file…" Click="OnExportClick" />
+                  <MenuFlyoutItem Text="Export as JSON (for analysis)…" Click="OnExportJsonClick" />
+                  <MenuFlyoutItem Text="Open a saved log…" Click="OnImportClick" />
+                  <MenuFlyoutSeparator />
+                  <ToggleMenuFlyoutItem x:Name="ShowDebugItem" Text="Show debug messages" Click="OnShowDebugClick" />
                   <MenuFlyoutSeparator />
                   <MenuFlyoutItem Text="Clear the log" Click="OnClearActivityClick" />
                 </MenuFlyout>

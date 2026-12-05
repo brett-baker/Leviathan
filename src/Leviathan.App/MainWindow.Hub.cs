@@ -125,6 +125,7 @@ public sealed partial class MainWindow
             panel.CancelJobRequested += async (_, id) => await App.Host.Transfers.CancelAsync(id);
             panel.UndoRequested += (_, _) => Run(CommandIds.EditUndo);
             panel.ExportRequested += async (_, export) => await ExportActivityAsync(export.Text, export.Extension);
+            panel.ImportRequested += async (_, _) => await ImportActivityAsync();
             panel.SpaceSource = () => _bound is { } shown
                 ? new SpaceTabSource(shown.History.Current, shown.Selection.SelectedEntries is { Count: 1 } one ? one[0].Location.ToString() : null, [.. shown.Selection.SelectedEntries.Select(e => e.Location.ToString())])
                 : null;
@@ -403,6 +404,37 @@ public sealed partial class MainWindow
                 Interlocked.Exchange(ref _activityDirty, 0);
                 _hubPanel?.RefreshActivity();
             });
+        }
+    }
+
+    /// <summary>"Tab 2, pane 1" for the tab and pane the user is in (the Activity log adds it to navigation lines); null when there is no tab.</summary>
+    private string? DescribePlace()
+    {
+        if (_viewModel.Tabs.Selected is not { } tab)
+        {
+            return null;
+        }
+
+        var number = _viewModel.Tabs.Tabs.IndexOf(tab) + 1;
+        return tab.IsSplit ? $"Tab {number}, pane {tab.FocusedPane + 1}" : $"Tab {number}";
+    }
+
+    private async Task ImportActivityAsync()
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            picker.FileTypeFilter.Add(".json");
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+            if (await picker.PickSingleFileAsync() is { } file)
+            {
+                var added = App.Host.Activity.ImportJson(await File.ReadAllTextAsync(file.Path));
+                MessageText.Text = added > 0 ? $"Loaded {added:N0} lines from {file.Name}; tick Earlier sessions to see them" : $"{file.Name} is not a Leviathan activity log";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            MessageText.Text = $"Could not open the log: {ex.Message}";
         }
     }
 

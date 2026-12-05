@@ -182,7 +182,11 @@ public sealed partial class MainWindow : Window, IShellActions
         TabsView.LayoutUpdated += OnTabsLayoutUpdated;
         AppWindow.Closing += (_, _) => App.NotifyWindowClosing(_viewModel);
         AppWindow.Changed += OnAppWindowChanged;
-        Activated += (_, _) => CaptureBounds(AppWindow);
+        Activated += (_, _) =>
+        {
+            CaptureBounds(AppWindow);
+            App.Actions.Where = DescribePlace; // the Activity log says which tab and pane a navigation happened in
+        };
 
         using (UiTrace.Begin("MainWindow ctor: SyncTabs"))
         {

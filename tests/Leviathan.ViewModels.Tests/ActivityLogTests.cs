@@ -95,13 +95,13 @@ public sealed class ActivityLogTests
     {
         var log = new ActivityLog();
 
-        log.Add(Action("tab.something.new"));
+        log.Add(Action("item.something.new"));
         log.Add(Action("odd.thing"));
 
         var entries = log.Find();
         Assert.Equal("odd.thing", entries[0].Summary);
         Assert.Equal(ActivityKind.Other, entries[0].Kind);
-        Assert.Equal(ActivityKind.Tabs, entries[1].Kind);
+        Assert.Equal(ActivityKind.Files, entries[1].Kind);
     }
 
     [Fact]
@@ -122,10 +122,10 @@ public sealed class ActivityLogTests
     {
         var log = new ActivityLog();
 
-        log.Add(Action("filter.set", "*.mkv"));
+        log.Add(Action("odd.thing", "*.mkv"));
 
         var entry = Assert.Single(log.Find());
-        Assert.Equal("Filtered by *.mkv", entry.Summary);
+        Assert.Equal("odd.thing *.mkv", entry.Summary);
         Assert.Null(entry.Location);
     }
 
@@ -149,13 +149,13 @@ public sealed class ActivityLogTests
         var log = new ActivityLog();
         log.Add(Action("nav.go", @"C:\Holiday"));
         log.Add(Action("edit.delete", @"C:\Holiday\old.mp4"));
-        log.Add(Action("view.details"));
+        log.Add(Action("odd.thing"));
 
         Assert.Equal(2, log.Find(new ActivityQuery(Text: "holiday")).Count);
         Assert.Single(log.Find(new ActivityQuery(ActivityKind.Files)));
-        Assert.Single(log.Find(new ActivityQuery(Text: "VIEW.DETAILS")));
+        Assert.Single(log.Find(new ActivityQuery(Text: "ODD.THING")));
         Assert.Single(log.Find(new ActivityQuery(ActivityKind.Files, "old")));
-        Assert.Empty(log.Find(new ActivityQuery(ActivityKind.Tabs, "old")));
+        Assert.Empty(log.Find(new ActivityQuery(ActivityKind.Navigation, "old")));
     }
 
     [Fact]
