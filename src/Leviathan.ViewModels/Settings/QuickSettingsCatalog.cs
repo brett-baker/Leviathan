@@ -1,55 +1,62 @@
 namespace Leviathan.ViewModels.Settings;
 
-/// <summary>The settings the user chose for the Quick settings tab of the status hub (spec §16.1), in the order they were added.</summary>
+/// <summary>The settings the user pinned to the Quick settings tab of the status hub (spec §16.1), in the order they were pinned.</summary>
 public sealed record QuickSettingsChoice
 {
-    /// <summary>Ids from <see cref="QuickSettingsCatalog"/>. Empty until the user adds one: the tab starts with just "All settings".</summary>
+    /// <summary>The most settings the tab holds unless the user changes it.</summary>
+    public const int DefaultMax = 10;
+
+    /// <summary>The largest limit the user can set.</summary>
+    public const int HighestMax = 30;
+
+    /// <summary>Ids of the pinned settings (see <see cref="QuickSettingsCatalog"/>). Empty until the user pins one.</summary>
     public IReadOnlyList<string> Ids { get; init; } = [];
+
+    /// <summary>How many settings the tab may hold (Settings > General); 1 to <see cref="HighestMax"/>.</summary>
+    public int Max { get; init; } = DefaultMax;
 }
 
-/// <summary>One setting that can be put on the Quick settings tab.</summary>
-/// <param name="Id">Stable id, stored in the settings file.</param>
-/// <param name="Title">What the user reads in the "Add a setting" list.</param>
-/// <param name="Group">The heading it is listed under.</param>
-public sealed record QuickSettingInfo(string Id, string Title, string Group);
-
 /// <summary>
-/// The settings that have a control on the Quick settings tab, and the rules for choosing among them (add once, remove, forget ids this
-/// build does not know so a newer or older copy's file never breaks the tab).
+/// The rules for pinning settings to the Quick settings tab: any setting of the sheet can be pinned, each once, up to the limit the user
+/// chose. The id of a setting is its page and title (made by the settings sheet); ids saved by earlier builds are mapped to the new ones.
 /// </summary>
 public static class QuickSettingsCatalog
 {
-    /// <summary>Every setting that can be added, in the order the picker lists them.</summary>
-    public static IReadOnlyList<QuickSettingInfo> All { get; } =
-    [
-        new("running", "Copies, moves and deletes at once", "How much runs at once"),
-        new("perDevice", "At once on one drive or share", "How much runs at once"),
-        new("background", "Background work at once", "How much runs at once"),
-        new("networkSizes", "Count the size of folders on network drives", "On network drives"),
-        new("networkThumbs", "Make thumbnails of files on network drives", "On network drives"),
-        new("bandwidth", "Limit for all copies and moves", "Copy speed"),
-        new("schedule", "A different limit at set times", "Copy speed"),
-        new("verify", "Check copies against the original", "Safety"),
-    ];
+    // Builds before the sheet's own ids named the eight settings that had a quick control like this.
+    private static readonly Dictionary<string, string> Legacy = new(StringComparer.Ordinal)
+    {
+        ["running"] = "OperationsPage/Operations at once",
+        ["perDevice"] = "OperationsPage/At once on one drive or share",
+        ["background"] = "OperationsPage/Background jobs at once",
+        ["networkSizes"] = "NetworkPage/Count the size of folders on network drives",
+        ["networkThumbs"] = "NetworkPage/Make thumbnails of files on network drives",
+        ["bandwidth"] = "OperationsPage/Speed limit",
+        ["schedule"] = "OperationsPage/Use a different limit at certain hours",
+        ["verify"] = "OperationsPage/Check copies against their sources",
+    };
 
-    /// <summary>The ids in <paramref name="chosen"/> this build knows, once each, in order.</summary>
+    /// <summary>The limit as it applies: 1 to <see cref="QuickSettingsChoice.HighestMax"/>.</summary>
+    public static int Limit(QuickSettingsChoice? choice) => Math.Clamp(choice?.Max ?? QuickSettingsChoice.DefaultMax, 1, QuickSettingsChoice.HighestMax);
+
+    /// <summary>The pinned ids with old ones mapped, repeats and blanks dropped, in order. Not cut to the limit: a lowered limit keeps what was pinned.</summary>
     public static IReadOnlyList<string> Known(IEnumerable<string>? chosen) =>
-        [.. (chosen ?? []).Where(id => All.Any(s => s.Id == id)).Distinct()];
+        [.. (chosen ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => Legacy.GetValueOrDefault(id, id)).Distinct()];
 
-    /// <summary>The settings not on the tab yet (what the "Add a setting" list offers).</summary>
-    public static IReadOnlyList<QuickSettingInfo> Available(IEnumerable<string>? chosen)
+    /// <summary>True when one more setting may be pinned.</summary>
+    public static bool HasRoom(QuickSettingsChoice? choice) => Known(choice?.Ids).Count < Limit(choice);
+
+    /// <summary>The ids with <paramref name="id"/> added at the end; unchanged when it is already there or the tab is full.</summary>
+    public static IReadOnlyList<string> Add(QuickSettingsChoice? choice, string id)
     {
-        var have = Known(chosen);
-        return [.. All.Where(s => !have.Contains(s.Id))];
+        var have = Known(choice?.Ids);
+        var wanted = Known([id]);
+        return wanted.Count == 0 || have.Contains(wanted[0]) || have.Count >= Limit(choice) ? have : [.. have, wanted[0]];
     }
 
-    /// <summary>The choice with <paramref name="id"/> added at the end (unchanged when it is already there or unknown).</summary>
-    public static IReadOnlyList<string> Add(IEnumerable<string>? chosen, string id)
+    /// <summary>The ids without <paramref name="id"/>.</summary>
+    public static IReadOnlyList<string> Remove(IEnumerable<string>? chosen, string id)
     {
-        var have = Known(chosen);
-        return have.Contains(id) || All.All(s => s.Id != id) ? have : [.. have, id];
+        var gone = Known([id]);
+        return [.. Known(chosen).Where(x => gone.Count == 0 || x != gone[0])];
     }
-
-    /// <summary>The choice without <paramref name="id"/>.</summary>
-    public static IReadOnlyList<string> Remove(IEnumerable<string>? chosen, string id) => [.. Known(chosen).Where(x => x != id)];
 }

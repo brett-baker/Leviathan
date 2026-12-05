@@ -249,8 +249,10 @@ internal sealed partial class StatusHubPanel : UserControl
         RefreshBackground(); // the rows of the Background tab follow the number of background jobs at once
     });
 
-    // The controls take their values from the settings; their change events are ignored while they are being filled.
-    private bool _loadingQuick;
+    // Quick settings shows the real cards of a settings sheet that is kept for it, never shown itself (spec §16.1): whatever the card does in
+    // All settings it does here, because the handlers are the same code. The sheet is made the first time a pinned setting is to be shown.
+    private SettingsSheet? _quickHost;
+    private readonly HashSet<string> _quickShown = [];
 
     private void LoadQuick()
     {
@@ -259,165 +261,63 @@ internal sealed partial class StatusHubPanel : UserControl
             return;
         }
 
-        var performance = App.Host.Settings.Current.Performance;
-        _loadingQuick = true;
-        try
+        var wanted = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Known(App.Host.Settings.Current.Quick.Ids);
+        if (wanted.Count > 0 && _quickHost is null)
         {
-            RunningBox.Value = performance.MaxRunningJobs;
-            PerDeviceBox.Value = performance.MaxPerDevice;
-            BackgroundBox.Value = performance.MaxBackgroundJobs;
-            NetworkSizesSwitch.IsOn = performance.FolderSizesOnNetwork;
-            NetworkThumbsSwitch.IsOn = performance.ThumbnailsOnNetwork;
-            BandwidthBox.Value = performance.BandwidthMBps;
-            ScheduleSwitch.IsOn = performance.ScheduleEnabled;
-            ApplyQuickChoice(performance.ScheduleEnabled);
-            ScheduleFromPicker.SelectedTime = performance.ScheduleFrom;
-            ScheduleToPicker.SelectedTime = performance.ScheduleTo;
-            ScheduleBox.Value = performance.ScheduleMBps;
-            foreach (var item in VerifyBox.Items.OfType<ComboBoxItem>().Where(i => (string?)i.Tag == performance.Verify.ToString()))
+            _quickHost = new SettingsSheet(new Leviathan.ViewModels.Settings.SettingsSheetModel());
+        }
+
+        // Cards no longer pinned go back to their pages.
+        foreach (var id in _quickShown.Where(id => !wanted.Contains(id)).ToList())
+        {
+            if (_quickHost?.Lend(id) is { } card)
             {
-                VerifyBox.SelectedItem = item;
+                QuickPanel.Children.Remove(card);
+                card.CanRemove = false;
+                _quickHost.TakeBack(id);
             }
-        }
-        finally
-        {
-            _loadingQuick = false;
-        }
-    }
 
-    private async void OnQuickNumberChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
-    {
-        // Clearing the box gives NaN; the old number is put back on the next load.
-        if (!_ready || _loadingQuick || double.IsNaN(args.NewValue))
-        {
-            return;
+            _quickShown.Remove(id);
         }
 
-        var running = (int)RunningBox.Value;
-        var perDevice = (int)PerDeviceBox.Value;
-        var background = (int)BackgroundBox.Value;
-        await SaveQuickAsync(p => p with { MaxRunningJobs = running, MaxPerDevice = perDevice, MaxBackgroundJobs = background });
-    }
-
-    private async void OnQuickToggled(object sender, RoutedEventArgs e)
-    {
-        if (!_ready || _loadingQuick)
-        {
-            return;
-        }
-
-        var sizes = NetworkSizesSwitch.IsOn;
-        var thumbnails = NetworkThumbsSwitch.IsOn;
-        await SaveQuickAsync(p => p with { FolderSizesOnNetwork = sizes, ThumbnailsOnNetwork = thumbnails });
-    }
-
-    private async void OnQuickSpeedChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
-    {
-        if (!_ready || _loadingQuick || double.IsNaN(args.NewValue))
-        {
-            return;
-        }
-
-        var limit = (int)BandwidthBox.Value;
-        var scheduled = (int)ScheduleBox.Value;
-        await SaveQuickAsync(p => p with { BandwidthMBps = limit, ScheduleMBps = scheduled });
-    }
-
-    private async void OnQuickSpeedToggled(object sender, RoutedEventArgs e)
-    {
-        if (!_ready || _loadingQuick)
-        {
-            return;
-        }
-
-        var on = ScheduleSwitch.IsOn;
-        await SaveQuickAsync(p => p with { ScheduleEnabled = on });
-    }
-
-    private async void OnQuickScheduleTimeChanged(TimePicker sender, TimePickerSelectedValueChangedEventArgs args)
-    {
-        if (!_ready || _loadingQuick || ScheduleFromPicker.SelectedTime is not { } from || ScheduleToPicker.SelectedTime is not { } to)
-        {
-            return;
-        }
-
-        await SaveQuickAsync(p => p with { ScheduleFrom = from, ScheduleTo = to });
-    }
-
-    private async void OnVerifyChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_ready || _loadingQuick || VerifyBox.SelectedItem is not ComboBoxItem { Tag: string name } || !Enum.TryParse<VerifyMode>(name, out var mode))
-        {
-            return;
-        }
-
-        await SaveQuickAsync(p => p with { Verify = mode });
-    }
-
-    private static async Task SaveQuickAsync(Func<Leviathan.ViewModels.Settings.PerformanceSettings, Leviathan.ViewModels.Settings.PerformanceSettings> change)
-    {
-        try
-        {
-            await App.Host.Settings.UpdateAsync(s => s with { Performance = change(s.Performance) }, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // The change still applies for this run; the file could not be written.
-        }
-    }
-
-    private (string Id, SettingCard Card)[]? _quickCards;
-
-    private (string Id, SettingCard Card)[] QuickCards => _quickCards ??= CreateQuickCards();
-
-    private (string Id, SettingCard Card)[] CreateQuickCards()
-    {
-        var cards = new (string, SettingCard)[]
-        {
-            ("running", RunningCard), ("perDevice", PerDeviceCard), ("background", BackgroundCard), ("networkSizes", NetworkSizesCard),
-            ("networkThumbs", NetworkThumbsCard), ("bandwidth", BandwidthCard), ("schedule", ScheduleCard), ("verify", VerifyCard),
-        };
-        foreach (var (id, card) in cards)
-        {
-            card.RemoveRequested += async (_, _) => await ChooseQuickAsync(ids => Leviathan.ViewModels.Settings.QuickSettingsCatalog.Remove(ids, id));
-        }
-
-        return cards;
-    }
-
-    /// <summary>Shows the cards the user chose, in the order they added them, and nothing else (spec §16.1).</summary>
-    private void ApplyQuickChoice(bool scheduleOn)
-    {
-        var chosen = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Known(App.Host.Settings.Current.Quick.Ids);
-        var panel = (StackPanel)QuickSettingsPage.Content;
+        // Pinned ones are shown in the order they were pinned.
         var index = 0;
-        foreach (var id in chosen)
+        foreach (var id in wanted)
         {
-            var card = QuickCards.First(c => c.Id == id).Card;
-            panel.Children.Remove(card);
-            panel.Children.Insert(index++, card);
-            if (id == "schedule")
+            if (_quickHost?.Lend(id) is not { } card)
             {
-                // The hours of the schedule belong right under its switch.
-                panel.Children.Remove(ScheduleGrid);
-                panel.Children.Insert(index++, ScheduleGrid);
+                continue; // a setting this build does not have
             }
+
+            if (_quickShown.Add(id))
+            {
+                card.CanRemove = true;
+                card.PinId = string.Empty;
+                card.RemoveRequested += async (_, _) => await UnpinAsync(id);
+            }
+
+            if (!ReferenceEquals(QuickPanel.Children.ElementAtOrDefault(index), card))
+            {
+                QuickPanel.Children.Remove(card);
+                QuickPanel.Children.Insert(Math.Min(index, QuickPanel.Children.Count), card);
+            }
+
+            index++;
         }
 
-        foreach (var (id, card) in QuickCards)
+        QuickEmptyText.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (QuickEmptyText.Parent is Panel parent && !ReferenceEquals(parent.Children.LastOrDefault(), QuickEmptyText))
         {
-            card.Visibility = chosen.Contains(id) ? Visibility.Visible : Visibility.Collapsed;
+            parent.Children.Remove(QuickEmptyText);
+            parent.Children.Add(QuickEmptyText);
         }
-
-        ScheduleGrid.Visibility = chosen.Contains("schedule") && scheduleOn ? Visibility.Visible : Visibility.Collapsed;
-        QuickEmptyText.Visibility = chosen.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private static async Task ChooseQuickAsync(Func<IReadOnlyList<string>, IReadOnlyList<string>> change)
+    private static async Task UnpinAsync(string id)
     {
         try
         {
-            await App.Host.Settings.UpdateAsync(s => s with { Quick = new Leviathan.ViewModels.Settings.QuickSettingsChoice { Ids = change(s.Quick.Ids) } }, CancellationToken.None);
+            await App.Host.Settings.UpdateAsync(s => s with { Quick = s.Quick with { Ids = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Remove(s.Quick.Ids, id) } }, CancellationToken.None);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

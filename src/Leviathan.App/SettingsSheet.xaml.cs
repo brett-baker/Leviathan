@@ -61,6 +61,7 @@ internal sealed partial class SettingsSheet : UserControl
     {
         _model = model;
         InitializeComponent();
+        AssignPins();
         BuildQuickRows();
         ShowAdvice();
         _ready = true;
@@ -84,6 +85,106 @@ internal sealed partial class SettingsSheet : UserControl
         BackgroundCard.Advice = Suggest(OperationsAdvice.Background(cores));
 
         static string Suggest(OperationsAdvice.Advice advice) => $"Suggested for this PC: {advice.Value}. {advice.Why}";
+    }
+
+    private async void OnQuickMaxChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (!_ready || _loading || double.IsNaN(args.NewValue))
+        {
+            return;
+        }
+
+        var max = Math.Clamp((int)args.NewValue, 1, Leviathan.ViewModels.Settings.QuickSettingsChoice.HighestMax);
+        await App.Host.Settings.UpdateAsync(s => s with { Quick = s.Quick with { Max = max } }, CancellationToken.None);
+    }
+
+    private readonly Dictionary<string, (SettingCard Card, Panel Parent, int Index)> _pinnable = [];
+
+    // Every setting of the sheet can be pinned to the status hub's Quick settings tab: its id is its page and its title, which do not change
+    // between builds. Only a card that sits directly in a panel can be lent to the hub and put back.
+    private void AssignPins()
+    {
+        (string Name, UIElement Page)[] pages =
+        [
+            (nameof(GeneralPage), GeneralPage), (nameof(AppearancePage), AppearancePage), (nameof(FilesPage), FilesPage), (nameof(TabsPage), TabsPage),
+            (nameof(AdvancedPage), AdvancedPage), (nameof(TagsPage), TagsPage), (nameof(NetworkPage), NetworkPage), (nameof(OperationsPage), OperationsPage),
+            (nameof(DeletePage), DeletePage), (nameof(MediaPage), MediaPage), (nameof(SearchPage), SearchPage), (nameof(TriagePage), TriagePage),
+        ];
+        foreach (var (name, page) in pages)
+        {
+            foreach (var card in CardsIn(page))
+            {
+                if (card.Title.Length == 0 || card.Parent is not Panel parent)
+                {
+                    continue;
+                }
+
+                var id = $"{name}/{card.Title}";
+                if (_pinnable.ContainsKey(id))
+                {
+                    continue;
+                }
+
+                card.PinId = id;
+                _pinnable[id] = (card, parent, parent.Children.IndexOf(card));
+            }
+        }
+    }
+
+    private static IEnumerable<SettingCard> CardsIn(DependencyObject root)
+    {
+        switch (root)
+        {
+            case SettingCard card:
+                yield return card;
+                break;
+            case Panel panel:
+                foreach (var inner in panel.Children.SelectMany(CardsIn))
+                {
+                    yield return inner;
+                }
+
+                break;
+            case Border { Child: { } child }:
+                foreach (var inner in CardsIn(child))
+                {
+                    yield return inner;
+                }
+
+                break;
+            case ScrollViewer { Content: DependencyObject content }:
+                foreach (var inner in CardsIn(content))
+                {
+                    yield return inner;
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>Lends the card of a pinned setting to the status hub (it keeps working: its handlers are this sheet's); null when there is no such setting.</summary>
+    internal SettingCard? Lend(string id)
+    {
+        if (!_pinnable.TryGetValue(id, out var entry))
+        {
+            return null;
+        }
+
+        if (ReferenceEquals(entry.Card.Parent, entry.Parent))
+        {
+            entry.Parent.Children.Remove(entry.Card);
+        }
+
+        return entry.Card;
+    }
+
+    /// <summary>Takes a lent card back to its place.</summary>
+    internal void TakeBack(string id)
+    {
+        if (_pinnable.TryGetValue(id, out var entry) && entry.Card.Parent is null)
+        {
+            entry.Parent.Children.Insert(Math.Min(entry.Index, entry.Parent.Children.Count), entry.Card);
+        }
     }
 
     /// <summary>Gives the Keyboard page its rows (the window knows the commands).</summary>
@@ -212,6 +313,7 @@ internal sealed partial class SettingsSheet : UserControl
         _loading = true;
         try
         {
+            QuickMaxBox.Value = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Limit(settings.Quick);
             StartupBox.SelectedIndex = (int)settings.General.Startup;
             ProfileBox.Visibility = settings.General.Startup == StartupMode.Profile ? Visibility.Visible : Visibility.Collapsed;
             ProfileBox.ItemsSource = App.Host.Profiles.Catalog.Profiles.Select(p => p.Name).ToList();

@@ -132,6 +132,11 @@
                            AutomationProperties.Name="Where a new tab opens" />
                 </local:SettingCard>
                 <TextBlock x:Name="NewTabNote" Text="A folder such as C:\Projects or \\nas\media. Empty means your user folder." Style="{StaticResource SettingNote}" Margin="2,2,0,0" />
+                <TextBlock Text="Quick settings" Style="{StaticResource SectionHeader}" />
+                <local:SettingCard Glyph="&#xE718;" Title="Most settings on Quick settings" Description="How many settings can be pinned to the Quick settings tab."
+                                   Info="Pin a setting with the pin beside it on any page. A lower number keeps the tab short; settings already pinned stay.">
+                  <NumberBox x:Name="QuickMaxBox" Minimum="1" Maximum="30" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="OnQuickMaxChanged" Width="140" AutomationProperties.Name="Most settings on Quick settings" />
+                </local:SettingCard>
                 <TextBlock Text="Tools" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE756;" Title="Open terminal here uses" Description="The program that starts when you choose Open terminal here.">
                   <ComboBox x:Name="TerminalBox" Width="320" SelectionChanged="OnTerminalChanged" AutomationProperties.Name="Terminal">

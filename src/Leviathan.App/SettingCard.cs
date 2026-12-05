@@ -146,10 +146,13 @@ internal sealed partial class SettingCard : ContentControl
             return;
         }
 
-        var pinned = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Known(App.Host.Settings.Current.Quick.Ids).Contains(PinId);
+        var choice = App.Host.Settings.Current.Quick;
+        var pinned = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Known(choice.Ids).Contains(PinId);
+        var full = !pinned && !Leviathan.ViewModels.Settings.QuickSettingsCatalog.HasRoom(choice);
+        _pin.IsEnabled = !full;
         _pin.IsChecked = pinned;
         _pinIcon.Glyph = pinned ? "E840" : "E718"; // filled pin / pin
-        ToolTipService.SetToolTip(_pin, pinned ? "Pinned to Quick settings; click to remove" : "Pin to Quick settings");
+        ToolTipService.SetToolTip(_pin, pinned ? "Pinned to Quick settings; click to remove" : full ? $"Quick settings holds {Leviathan.ViewModels.Settings.QuickSettingsCatalog.Limit(choice)} settings; remove one first, or raise the limit in General" : "Pin to Quick settings");
     }
 
     private async void OnPinClicked(object sender, RoutedEventArgs e)
@@ -160,10 +163,7 @@ internal sealed partial class SettingCard : ContentControl
         {
             await App.Host.Settings.UpdateAsync(s => s with
             {
-                Quick = new Leviathan.ViewModels.Settings.QuickSettingsChoice
-                {
-                    Ids = on ? Leviathan.ViewModels.Settings.QuickSettingsCatalog.Add(s.Quick.Ids, id) : Leviathan.ViewModels.Settings.QuickSettingsCatalog.Remove(s.Quick.Ids, id),
-                },
+                Quick = s.Quick with { Ids = on ? Leviathan.ViewModels.Settings.QuickSettingsCatalog.Add(s.Quick, id) : Leviathan.ViewModels.Settings.QuickSettingsCatalog.Remove(s.Quick.Ids, id) },
             }, CancellationToken.None);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
