@@ -118,6 +118,19 @@ public sealed partial class MainWindow
             _hubPanel = panel;
             BodyArea.Children.Add(panel);
             panel.HeightRequested += (_, height) => hub.SetHeight(height, BodyArea.ActualHeight);
+            panel.ExpandRequested += (_, expand) =>
+            {
+                // As tall as the All settings sheet, so a long list of settings or logs can be read without scrolling; the next click puts the old height back.
+                if (expand)
+                {
+                    _hubHeightBefore = hub.HeightFraction;
+                    hub.SetHeight(Root.ActualHeight * Leviathan.ViewModels.Settings.SettingsSheetModel.HeightFraction, BodyArea.ActualHeight);
+                }
+                else
+                {
+                    hub.HeightFraction = _hubHeightBefore ?? StatusHubModel.DefaultHeightFraction;
+                }
+            };
             panel.WidthRequested += (_, width) => hub.SetWidth(width, BodyArea.ActualWidth);
             panel.PlaceRequested += (_, placement) => hub.Place(placement);
             panel.AllSettingsRequested += (_, _) => Run(CommandIds.SettingsOpen);
@@ -140,6 +153,7 @@ public sealed partial class MainWindow
     }
 
     // The map was clicked (spec §14): show the file in the file list and select it, going to its folder first when that is not the one shown.
+    private double? _hubHeightBefore;
     private LocationPath? _pendingSpaceFolder;
     private LocationPath? _pendingSpaceSelect;
 

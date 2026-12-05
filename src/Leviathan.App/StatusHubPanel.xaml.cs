@@ -411,26 +411,6 @@ internal sealed partial class StatusHubPanel : UserControl
 
         ScheduleGrid.Visibility = chosen.Contains("schedule") && scheduleOn ? Visibility.Visible : Visibility.Collapsed;
         QuickEmptyText.Visibility = chosen.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        AddQuickButton.IsEnabled = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Available(chosen).Count > 0;
-    }
-
-    private void OnAddQuickMenuOpening(object? sender, object e)
-    {
-        AddQuickMenu.Items.Clear();
-        string? group = null;
-        foreach (var setting in Leviathan.ViewModels.Settings.QuickSettingsCatalog.Available(App.Host.Settings.Current.Quick.Ids))
-        {
-            if (group is not null && group != setting.Group)
-            {
-                AddQuickMenu.Items.Add(new MenuFlyoutSeparator());
-            }
-
-            group = setting.Group;
-            var item = new MenuFlyoutItem { Text = setting.Title };
-            var id = setting.Id;
-            item.Click += async (_, _) => await ChooseQuickAsync(ids => Leviathan.ViewModels.Settings.QuickSettingsCatalog.Add(ids, id));
-            AddQuickMenu.Items.Add(item);
-        }
     }
 
     private static async Task ChooseQuickAsync(Func<IReadOnlyList<string>, IReadOnlyList<string>> change)
@@ -443,6 +423,22 @@ internal sealed partial class StatusHubPanel : UserControl
         {
             // The choice still applies for this run; the file could not be written.
         }
+    }
+
+    /// <summary>The user asked for the panel to be as tall as All settings, or back to its own height.</summary>
+    internal event EventHandler<bool>? ExpandRequested;
+
+    private void OnExpandClick(object sender, RoutedEventArgs e)
+    {
+        SetExpanded(ExpandButton.IsChecked == true);
+        ExpandRequested?.Invoke(this, ExpandButton.IsChecked == true);
+    }
+
+    /// <summary>Shows whether the panel is expanded (the chevron points down while it is).</summary>
+    internal void SetExpanded(bool expanded)
+    {
+        ExpandButton.IsChecked = expanded;
+        ExpandIcon.Glyph = expanded ? "E70D" : "E70E";
     }
 
     private void OnAllSettingsClick(object sender, RoutedEventArgs e) => AllSettingsRequested?.Invoke(this, EventArgs.Empty);
