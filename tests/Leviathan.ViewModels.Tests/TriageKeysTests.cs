@@ -12,7 +12,8 @@ public sealed class TriageCommandsTests
     private static KeyGesture G(string text) => KeyGesture.Parse(text);
 
     [Theory]
-    [InlineData("Space", "triageMode.playPause")]
+    [InlineData("P", "triageMode.playPause")]
+    [InlineData("Space", "triageMode.tag5")]
     [InlineData("Right", "triageMode.forward30")]
     [InlineData("Left", "triageMode.back30")]
     [InlineData("Shift+Right", "triageMode.forward1m")]
@@ -272,13 +273,13 @@ public sealed class TriageDispatcherTests
     }
 
     [Fact]
-    public async Task Space_TogglesPlayAndPause()
+    public async Task P_TogglesPlayAndPause()
     {
         var (dispatcher, engine, _) = await StartAsync();
 
-        await Press(dispatcher, "Space");
+        await Press(dispatcher, "P");
         Assert.Equal(PlaybackState.Paused, engine.Snapshot.State);
-        await Press(dispatcher, "Space");
+        await Press(dispatcher, "P");
 
         Assert.Equal(PlaybackState.Playing, engine.Snapshot.State);
     }
@@ -287,7 +288,7 @@ public sealed class TriageDispatcherTests
     public async Task FrameKeys_StepThePausedPlayer()
     {
         var (dispatcher, engine, _) = await StartAsync();
-        await Press(dispatcher, "Space");
+        await Press(dispatcher, "P");
         var before = engine.Snapshot.Position;
 
         await Press(dispatcher, ".");

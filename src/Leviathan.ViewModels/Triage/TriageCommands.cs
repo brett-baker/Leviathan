@@ -181,7 +181,8 @@ public static class TriageCommands
             }
         }
 
-        Bind(PlayPause, "Space");
+        Bind(PlayPause, "P");
+        Bind(Tag(5), "Space"); // blue: the key under the thumb marks a file for a second look
         Bind(Forward30, "Right");
         Bind(Back30, "Left");
         Bind(Forward1m, "Shift+Right");
