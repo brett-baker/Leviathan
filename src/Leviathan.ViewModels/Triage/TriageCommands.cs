@@ -88,6 +88,9 @@ public static class TriageCommands
     public static readonly CommandId Discard = new("triageMode.discard");
 
     /// <summary>Clear every colour tag on the file.</summary>
+    /// <summary>Put the blue tag on the file (never takes it off).</summary>
+    public static readonly CommandId SetBlue = new("triageMode.setBlue");
+
     public static readonly CommandId ClearTags = new("triageMode.clearTags");
 
     /// <summary>Skip: no decision, next file.</summary>
@@ -137,6 +140,7 @@ public static class TriageCommands
         new(Skip, "Skip: no decision, next file", "Decide"),
         new(Previous, "Previous file", "Decide"),
         new(Undo, "Undo the last decision", "Decide"),
+        new(SetBlue, "Set the blue tag", "Decide"),
         new(ClearTags, "Clear all tags", "Decide"),
         .. TagIds.Select((id, i) => new TriageCommandInfo(id, $"Toggle tag {i + 1}", "Decide")),
         .. ReasonIds.Select((id, i) => new TriageCommandInfo(id, $"Discard with reject reason {i + 1}", "Decide")),
@@ -182,7 +186,7 @@ public static class TriageCommands
         }
 
         Bind(PlayPause, "P");
-        Bind(Tag(5), "Space"); // blue: the key under the thumb marks a file for a second look
+        Bind(SetBlue, "Space"); // the key under the thumb marks a file blue for a second look
         Bind(Forward30, "Right");
         Bind(Back30, "Left");
         Bind(Forward1m, "Shift+Right");

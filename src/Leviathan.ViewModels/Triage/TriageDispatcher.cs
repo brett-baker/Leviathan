@@ -65,6 +65,11 @@ public sealed class TriageDispatcher(TriageSession session, KeyMap map, Func<int
     {
         var keys = session.Keys;
         var id = command.Value;
+        if (command == TriageCommands.SetBlue)
+        {
+            return session.SetBlueAsync();
+        }
+
         if (TryNumber(id, "triageMode.tag", out var tag))
         {
             return session.ToggleTagAsync(tag);

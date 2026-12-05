@@ -582,7 +582,7 @@ Start it with T, or "Triage mode from here" on a selection or folder. The window
 | Key | Action |
 | --- | --- |
 | P | Play / pause |
-| Space | Toggle the blue tag (tag 5) |
+| Space | Set the blue tag (tag 5); it never takes it off |
 | Right / Left | Jump forward / back 30 s |
 | Shift+Right / Shift+Left | Jump forward / back 1 min |
 | Ctrl+Right / Ctrl+Left | Jump forward / back 5 min |

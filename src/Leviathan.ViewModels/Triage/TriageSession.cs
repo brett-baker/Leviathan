@@ -380,7 +380,12 @@ public sealed class TriageSession : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>Keys 1 to 9: toggles a colour tag on the current file; the file stays up and nothing advances.</summary>
-    public async Task ToggleTagAsync(int tagNumber)
+    public Task ToggleTagAsync(int tagNumber) => ChangeTagAsync(tagNumber, onlyAdd: false);
+
+    /// <summary>Space: puts the blue tag on the current file; a file that already has it keeps it (it never takes it off).</summary>
+    public Task SetBlueAsync() => ChangeTagAsync(TagIds.Blue, onlyAdd: true);
+
+    private async Task ChangeTagAsync(int tagNumber, bool onlyAdd)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(tagNumber, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(tagNumber, 9);
@@ -388,6 +393,11 @@ public sealed class TriageSession : ObservableObject, IAsyncDisposable
         try
         {
             if (Current is not { } item)
+            {
+                return;
+            }
+
+            if (onlyAdd && item.Tags.Contains(tagNumber))
             {
                 return;
             }

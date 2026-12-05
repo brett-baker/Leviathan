@@ -13,7 +13,7 @@ public sealed class TriageCommandsTests
 
     [Theory]
     [InlineData("P", "triageMode.playPause")]
-    [InlineData("Space", "triageMode.tag5")]
+    [InlineData("Space", "triageMode.setBlue")]
     [InlineData("Right", "triageMode.forward30")]
     [InlineData("Left", "triageMode.back30")]
     [InlineData("Shift+Right", "triageMode.forward1m")]

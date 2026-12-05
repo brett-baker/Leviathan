@@ -36,6 +36,9 @@ public static class TagIds
 {
     /// <summary>Green, "Keep" (spec D17).</summary>
     public const int Green = 4;
+
+    /// <summary>Blue, set by Space.</summary>
+    public const int Blue = 5;
 }
 
 /// <summary>Where Keep puts a file.</summary>

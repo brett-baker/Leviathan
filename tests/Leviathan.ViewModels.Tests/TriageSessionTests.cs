@@ -568,6 +568,19 @@ public sealed class TriageSessionTests
         Assert.Equal(@"C:\inbox\v1.mkv", rig.Open);
     }
 
+    [Fact]
+    public async Task SetBlue_PutsTheTagOn_AndPressingAgainKeepsIt()
+    {
+        var rig = new Rig();
+        await rig.Session.StartAsync();
+
+        await rig.Session.SetBlueAsync();
+        await rig.Session.SetBlueAsync();
+
+        Assert.Contains(5, rig.Session.Current!.Tags);
+        Assert.Equal(0, rig.Session.Index);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(10)]
