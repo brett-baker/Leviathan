@@ -6,22 +6,19 @@ namespace Leviathan.ViewModels.Hub;
 public enum HubTab
 {
     /// <summary>Running, queued and finished jobs (the Operations panel of §12.6).</summary>
-    Operations,
+    Operations = 0,
 
     /// <summary>What the user did this session (D35).</summary>
-    Activity,
+    Activity = 1,
 
     /// <summary>Background tasks: folder sizes, probing, indexing.</summary>
-    Background,
+    Background = 2,
 
-    /// <summary>The Soft-delete bin: what was deleted from network shares, with Restore and Purge (spec §12.5).</summary>
-    Deleted,
-
-    /// <summary>The live knobs: limits, bandwidth, polling.</summary>
-    QuickSettings,
+    /// <summary>The Trash: what was deleted from network shares, with Restore and Purge (spec §12.5).</summary>
+    Deleted = 3,
 
     /// <summary>A compact treemap of the current folder.</summary>
-    Space,
+    Space = 5,
 }
 
 /// <summary>Where the status hub is shown (spec §16.1: fly-up by default, docked bottom or right, or its own window).</summary>

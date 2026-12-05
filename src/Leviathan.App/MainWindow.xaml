@@ -173,7 +173,7 @@
               <MenuFlyoutSeparator />
               <MenuFlyoutItem Text="Settings…" Click="OnOptionsClick" KeyboardAcceleratorTextOverride="Ctrl+," />
               <MenuFlyoutItem Text="Operations queue" Click="OnHubOperationsMenuClick" />
-              <MenuFlyoutItem Text="Soft-delete bin" Click="OnHubBinClick" />
+              <MenuFlyoutItem Text="Trash" Click="OnHubBinClick" />
               <MenuFlyoutSeparator />
               <MenuFlyoutItem Text="Diagnostics…" Click="OnDiagnosticsClick" />
             </MenuFlyout>

@@ -149,11 +149,11 @@ public sealed class StatusHubModelTests
         var raised = false;
         hub.LayoutChanged += (_, _) => raised = true;
 
-        hub.Apply(new HubLayout { Tab = HubTab.QuickSettings, Placement = HubPlacement.DockRight, Pinned = true, HeightFraction = 0.6, Width = 500 });
+        hub.Apply(new HubLayout { Tab = HubTab.Deleted, Placement = HubPlacement.DockRight, Pinned = true, HeightFraction = 0.6, Width = 500 });
 
         Assert.False(raised);
         Assert.False(hub.IsOpen);
-        Assert.Equal(HubTab.QuickSettings, hub.Tab);
+        Assert.Equal(HubTab.Deleted, hub.Tab);
         Assert.Equal(HubPlacement.DockRight, hub.Placement);
         Assert.True(hub.IsPinned);
         Assert.Equal(0.6, hub.HeightFraction);

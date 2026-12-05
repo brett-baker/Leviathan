@@ -81,7 +81,7 @@
 - Dropping files on a breadcrumb segment is covered in the drag and drop playbook (P1-D).
 - Network paths are never listed just to follow the view; expanding a share is explicit.
 - Reordering favourites by drag is not built.
-- The Recycle Bin and Settings entries are not in the tree; the Soft-delete bin lives in the status hub.
+- The Recycle Bin and Settings entries are not in the tree; the Trash lives in the status hub.
 
 ## Result
 

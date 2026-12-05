@@ -274,7 +274,7 @@ public sealed record FilesSettings
     /// <summary>How many days a soft-deleted item stays in the bin before the automatic purge removes it (spec §12.5); 0 keeps it for ever.</summary>
     public int BinKeepDays { get; init; } = 30;
 
-    /// <summary>How big the Soft-delete bin may grow, in GiB, before the oldest items are purged; 0 means no limit.</summary>
+    /// <summary>How big the Trash may grow, in GiB, before the oldest items are purged; 0 means no limit.</summary>
     public int BinMaxGiB { get; init; } = 100;
 
     /// <summary>
@@ -406,11 +406,8 @@ public sealed record AppSettings
     /// <summary>Media and preview page (triage).</summary>
     public MediaSettings Media { get; init; } = new();
 
-    /// <summary>What runs at once and what is done over the network (the Quick settings tab).</summary>
+    /// <summary>What runs at once and what is done over the network (Settings > Operations).</summary>
     public PerformanceSettings Performance { get; init; } = new();
-
-    /// <summary>The settings the user put on the status hub's Quick settings tab.</summary>
-    public QuickSettingsChoice Quick { get; init; } = new();
 
     /// <summary>The colour tags, in order (spec §11.1).</summary>
     public TagSettings Tags { get; init; } = new();

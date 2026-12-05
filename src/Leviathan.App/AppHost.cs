@@ -491,7 +491,7 @@ internal sealed class AppHost
     /// <summary>Background jobs, thumbnails and the state of the worker and shell host, for the Background tab (spec 16.1).</summary>
     public BackgroundModel Background { get; private init; } = null!;
 
-    /// <summary>The Soft-delete bin: what was deleted from network shares, for the bin tab of the status hub (spec 12.5).</summary>
+    /// <summary>The Trash: what was deleted from network shares, for the bin tab of the status hub (spec 12.5).</summary>
     public BinModel Bin { get; private init; } = null!;
 
     private Lazy<WorkerConnection> WorkerLazy { get; init; } = null!;

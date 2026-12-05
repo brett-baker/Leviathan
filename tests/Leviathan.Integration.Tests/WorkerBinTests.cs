@@ -9,7 +9,7 @@ using Leviathan.Worker;
 namespace Leviathan.Integration.Tests;
 
 /// <summary>
-/// The worker's side of the Soft-delete bin (spec §12.5) on a real temp folder: the bin listing, the automatic purge going through
+/// The worker's side of the Trash (spec §12.5) on a real temp folder: the bin listing, the automatic purge going through
 /// validation without items of its own, and its lane. Never touches a share.
 /// </summary>
 public sealed class WorkerBinTests : IAsyncDisposable

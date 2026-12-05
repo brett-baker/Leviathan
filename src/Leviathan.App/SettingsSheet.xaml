@@ -132,11 +132,6 @@
                            AutomationProperties.Name="Where a new tab opens" />
                 </local:SettingCard>
                 <TextBlock x:Name="NewTabNote" Text="A folder such as C:\Projects or \\nas\media. Empty means your user folder." Style="{StaticResource SettingNote}" Margin="2,2,0,0" />
-                <TextBlock Text="Quick settings" Style="{StaticResource SectionHeader}" />
-                <local:SettingCard Glyph="&#xE718;" Title="Most settings on Quick settings" Description="How many settings can be pinned to the Quick settings tab."
-                                   Info="Pin a setting with the pin beside it on any page. A lower number keeps the tab short; settings already pinned stay.">
-                  <NumberBox x:Name="QuickMaxBox" Minimum="1" Maximum="30" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="OnQuickMaxChanged" Width="140" AutomationProperties.Name="Most settings on Quick settings" />
-                </local:SettingCard>
                 <TextBlock Text="Tools" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE756;" Title="Open terminal here uses" Description="The program that starts when you choose Open terminal here.">
                   <ComboBox x:Name="TerminalBox" Width="320" SelectionChanged="OnTerminalChanged" AutomationProperties.Name="Terminal">
@@ -246,11 +241,11 @@
               <!-- Network -->
               <StackPanel x:Name="NetworkPage" Spacing="4" Visibility="Collapsed">
                 <TextBlock Text="Slow shares" Style="{StaticResource SectionHeader}" />
-                <local:SettingCard PinId="networkSizes" Glyph="&#xE8B7;" Title="Count the size of folders on network drives" Description="Folders on shares get a size, or stay empty."
+                <local:SettingCard Glyph="&#xE8B7;" Title="Count the size of folders on network drives" Description="Folders on shares get a size, or stay empty."
                                    Info="Each folder means walking the share. Turn off to spare a slow NAS; folder sizes on shares then stay empty. The status hub's Quick settings has the same switch.">
                   <ToggleSwitch x:Name="NetSizesSwitch" Toggled="OnNetworkToggled" AutomationProperties.Name="Count folder sizes on network drives" />
                 </local:SettingCard>
-                <local:SettingCard PinId="networkThumbs" Glyph="&#xEB9F;" Title="Make thumbnails of files on network drives" Description="Pictures and videos on shares show a preview, or an icon."
+                <local:SettingCard Glyph="&#xEB9F;" Title="Make thumbnails of files on network drives" Description="Pictures and videos on shares show a preview, or an icon."
                                    Info="Each thumbnail means reading the file over the network. When off, pictures on shares show icons only. The status hub's Quick settings has the same switch.">
                   <ToggleSwitch x:Name="NetThumbsSwitch" Toggled="OnNetworkToggled" AutomationProperties.Name="Make thumbnails on network drives" />
                 </local:SettingCard>
@@ -264,15 +259,15 @@
               <!-- Operations -->
               <StackPanel x:Name="OperationsPage" Spacing="4" Visibility="Collapsed">
                 <TextBlock Text="How many at once" Style="{StaticResource SectionHeader}" />
-                <local:SettingCard PinId="running" x:Name="RunningCard" Glyph="&#xE9D2;" Title="Operations at once" Description="Copies, moves and deletes that run together; the rest wait in the queue."
+                <local:SettingCard x:Name="RunningCard" Glyph="&#xE9D2;" Title="Operations at once" Description="Copies, moves and deletes that run together; the rest wait in the queue."
                                    Info="More at once is not faster when they use the same disk or network. Extra jobs wait their turn.">
                   <NumberBox x:Name="RunningBox" Minimum="1" Maximum="16" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="OnOperationsChanged" Width="140" AutomationProperties.Name="Operations at once" />
                 </local:SettingCard>
-                <local:SettingCard PinId="perDevice" x:Name="PerDeviceCard" Glyph="&#xE8CE;" Title="At once on one drive or share" Description="Jobs that may use the same drive or share together."
+                <local:SettingCard x:Name="PerDeviceCard" Glyph="&#xE8CE;" Title="At once on one drive or share" Description="Jobs that may use the same drive or share together."
                                    Info="One stream is fastest for a hard disk or a NAS. Two or more can help a fast SSD or a 10 GbE link.">
                   <NumberBox x:Name="PerDeviceBox" Minimum="1" Maximum="4" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="OnOperationsChanged" Width="140" AutomationProperties.Name="At once on one drive or share" />
                 </local:SettingCard>
-                <local:SettingCard PinId="background" x:Name="BackgroundCard" Glyph="&#xE9F5;" Title="Background jobs at once" Description="Folder sizes and thumbnails, made while you work."
+                <local:SettingCard x:Name="BackgroundCard" Glyph="&#xE9F5;" Title="Background jobs at once" Description="Folder sizes and thumbnails, made while you work."
                                    Info="These run quietly beside your own work. A low number keeps the file list quick.">
                   <NumberBox x:Name="BackgroundBox" Minimum="1" Maximum="8" SmallChange="1" SpinButtonPlacementMode="Compact" ValueChanged="OnOperationsChanged" Width="140" AutomationProperties.Name="Background jobs at once" />
                 </local:SettingCard>
@@ -303,7 +298,7 @@
                   </ComboBox>
                 </local:SettingCard>
                 <TextBlock Text="Safety and speed" Style="{StaticResource SectionHeader}" />
-                <local:SettingCard PinId="verify" Glyph="&#xE73E;" Title="Check copies against their sources" Description="Read the copy back to make sure it matches."
+                <local:SettingCard Glyph="&#xE73E;" Title="Check copies against their sources" Description="Read the copy back to make sure it matches."
                                    Info="Default checks every move, and every copy to or from a share. Full checks every file in full. Off skips the check for copies; moves are always checked before the source is deleted.">
                   <ComboBox x:Name="VerifyBox" Width="320" SelectionChanged="OnOperationsSelectionChanged" AutomationProperties.Name="Verify policy">
                     <ComboBoxItem Content="Default: every move, and copies to or from a share" />
@@ -311,11 +306,11 @@
                     <ComboBoxItem Content="Off for copies (moves are still checked)" />
                   </ComboBox>
                 </local:SettingCard>
-                <local:SettingCard PinId="bandwidth" Glyph="&#xEC4A;" Title="Speed limit" Description="Megabytes per second a job may use; 0 means no limit."
+                <local:SettingCard Glyph="&#xEC4A;" Title="Speed limit" Description="Megabytes per second a job may use; 0 means no limit."
                                    Info="Use it to keep a copy from using all of the network while you work or stream. A gigabit link carries about 110 MB per second.">
                   <NumberBox x:Name="BandwidthBox" Minimum="0" Maximum="100000" SmallChange="10" LargeChange="100" SpinButtonPlacementMode="Compact" ValueChanged="OnOperationsChanged" Width="140" AutomationProperties.Name="Speed limit in MB per second" />
                 </local:SettingCard>
-                <local:SettingCard PinId="schedule" Glyph="&#xE823;" Title="Use a different limit at certain hours" Description="For example a lower limit in the day and none at night."
+                <local:SettingCard Glyph="&#xE823;" Title="Use a different limit at certain hours" Description="For example a lower limit in the day and none at night."
                                    Info="A window that ends earlier than it starts runs past midnight.">
                   <ToggleSwitch x:Name="ScheduleSwitch" Toggled="OnOperationsToggled" AutomationProperties.Name="Use a different limit at certain hours" />
                 </local:SettingCard>
@@ -337,7 +332,7 @@
                                    Info="Deleted items go to the NAS's own recycle folder (Synology #recycle, QNAP @Recycle) when you can see it, otherwise to a hidden .leviathan-trash so they can be undone. Turn off if your NAS already keeps deletes but hides its bin from you: items then are deleted on the share for the NAS to keep, and Leviathan cannot undo or restore them.">
                   <ToggleSwitch x:Name="OwnTrashSwitch" Toggled="OnFilesToggled" AutomationProperties.Name="Keep a hidden recycle folder on network shares" />
                 </local:SettingCard>
-                <TextBlock Text="Soft-delete bin" Style="{StaticResource SectionHeader}" />
+                <TextBlock Text="Trash" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE787;" Title="Keep deleted items for (days)" Description="0 turns the limit off."
                                    Info="Items deleted from network shares wait in the bin. Once a day, items older than this are deleted for good.">
                   <NumberBox x:Name="BinDaysBox" Minimum="0" Maximum="3650" SmallChange="1" LargeChange="10" SpinButtonPlacementMode="Compact" ValueChanged="OnBinLimitChanged" Width="140" AutomationProperties.Name="Days to keep deleted items" />
@@ -493,6 +488,13 @@
                 <TextBlock Text="Problems" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xEBE8;" Title="Diagnostics" Description="The worker connection, the job queue and crash reports.">
                   <Button Content="Open diagnostics" Click="OnDiagnosticsClick" />
+                </local:SettingCard>
+                <local:SettingCard Glyph="&#xE9D9;" Title="Logs" Description="What the app did and what went wrong: navigation, files, triage and debug lines. Download them as a file to send for analysis."
+                                   Info="The download holds every line, including debug lines and earlier sessions, as JSON.">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="View logs" Click="OnViewLogsClick" />
+                    <Button Content="Download logs…" Click="OnDownloadLogsClick" />
+                  </StackPanel>
                 </local:SettingCard>
                 <TextBlock Text="Caches" Style="{StaticResource SectionHeader}" />
                 <local:SettingCard Glyph="&#xE74D;" Title="Caches" Description="Clearing one is safe; they fill up again as you work." Stacked="True">

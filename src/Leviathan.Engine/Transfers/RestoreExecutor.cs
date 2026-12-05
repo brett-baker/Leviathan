@@ -17,7 +17,7 @@ public sealed class RestoreExecutor : IJobExecutor
 
     /// <summary>Creates the executor.</summary>
     /// <param name="fileSystem">The disk.</param>
-    /// <param name="bin">When given, a restored item's line is taken out of its trash folder's manifest, so the Soft-delete bin does not list it again.</param>
+    /// <param name="bin">When given, a restored item's line is taken out of its trash folder's manifest, so the Trash does not list it again.</param>
     public RestoreExecutor(IFileSystem fileSystem, BinRegistry? bin = null)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);

@@ -74,6 +74,8 @@ public sealed partial class MainWindow
             _settingsSheet.KeyRows = () => [.. Leviathan.ViewModels.Commands.KeyMapBuilder.Rows(_commands.Commands, App.Host.Keys), .. Leviathan.ViewModels.Triage.TriageCommands.Rows(App.Host.TriageKeys)];
             _settingsSheet.WindowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
             _settingsSheet.DiagnosticsRequested += (_, _) => Run(CommandIds.AppDiagnostics);
+            _settingsSheet.LogsRequested += (_, _) => ShowLogs();
+            _settingsSheet.LogsDownloadRequested += async (_, _) => await ExportActivityAsync(Leviathan.ViewModels.Activity.ActivityLog.ExportJson(App.Host.Activity.Find(new Leviathan.ViewModels.Activity.ActivityQuery(IncludeEarlier: true, IncludeDebug: true))), "json");
             SettingsLayer.Children.Add(_settingsSheet);
         }
 

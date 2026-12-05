@@ -9,7 +9,7 @@ using Leviathan.Engine.Transfers;
 
 namespace Leviathan.Engine.Tests;
 
-/// <summary>The Soft-delete bin's engine (spec §12.5): registry, manifest, scan, retention, purge and restore.</summary>
+/// <summary>The Trash's engine (spec §12.5): registry, manifest, scan, retention, purge and restore.</summary>
 public sealed class SoftDeleteBinTests
 {
     private const string Root = @"\\nas\media\.leviathan-trash";

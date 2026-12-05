@@ -1,4 +1,4 @@
-# UAT: P2-D Soft delete on shares and the Soft-delete bin
+# UAT: P2-D Soft delete on shares and the Trash
 
 **Goal:** delete on a network share without fear: items are moved aside, can be restored, and are purged on a schedule you control.
 **Built in:** Phase 2 slices D1 to D3 (`docs/phase-2.md`), spec §12.5.
@@ -39,11 +39,11 @@
 | 11 | Try to delete something that is already in a recycle folder. | It says it is already there and suggests Shift+Del. |
 | 12 | Delete an item that disappeared a second ago (delete in Explorer, then in Leviathan before it refreshes). | The job is not red: it reports "was already gone". |
 
-### The Soft-delete bin
+### The Trash
 
 | # | Do | Expect |
 |---|----|--------|
-| 13 | Click the **Options** gear and choose the **Soft-delete bin** (opens in the status hub). | All items soft-deleted across shares, with original path, size and time, newest first. |
+| 13 | Click the **Options** gear and choose the **Trash** (opens in the status hub). | All items soft-deleted across shares, with original path, size and time, newest first. |
 | 14 | Select two items and choose **Restore**. | They return to their original folders. The rows leave the list. |
 | 15 | Select one and choose **Delete permanently**. | A confirmation, then it is removed from the trash. |
 | 16 | Choose **Delete old now** (purge by policy). | The Worker reports a purge job with how many items and bytes it removed. Items younger than the retention stay. |

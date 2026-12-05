@@ -135,7 +135,6 @@ internal sealed partial class StatusHubPanel : UserControl
         App.Host.UpdateInstaller.Changed += OnUpdateChanged;
         ShowUpdate();
         Sync();
-        LoadQuick();
         RefreshOperations();
     }
 
@@ -167,9 +166,6 @@ internal sealed partial class StatusHubPanel : UserControl
 
     /// <summary>Tells whether there is a file action to undo; set by the window.</summary>
     internal Func<bool> CanUndo { get; set; } = () => false;
-
-    /// <summary>"All settings" was clicked.</summary>
-    internal event EventHandler? AllSettingsRequested;
 
     /// <summary>The user chose where the hub is shown.</summary>
     internal event EventHandler<HubPlacement>? PlaceRequested;
@@ -245,85 +241,8 @@ internal sealed partial class StatusHubPanel : UserControl
 
     private void OnSettingsChanged(object? sender, Leviathan.ViewModels.Settings.AppSettings settings) => DispatcherQueue.TryEnqueue(() =>
     {
-        LoadQuick();
         RefreshBackground(); // the rows of the Background tab follow the number of background jobs at once
     });
-
-    // Quick settings shows the real cards of a settings sheet that is kept for it, never shown itself (spec §16.1): whatever the card does in
-    // All settings it does here, because the handlers are the same code. The sheet is made the first time a pinned setting is to be shown.
-    private SettingsSheet? _quickHost;
-    private readonly HashSet<string> _quickShown = [];
-
-    private void LoadQuick()
-    {
-        if (!_ready)
-        {
-            return;
-        }
-
-        var wanted = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Known(App.Host.Settings.Current.Quick.Ids);
-        if (wanted.Count > 0 && _quickHost is null)
-        {
-            _quickHost = new SettingsSheet(new Leviathan.ViewModels.Settings.SettingsSheetModel());
-        }
-
-        // Cards no longer pinned go back to their pages.
-        foreach (var id in _quickShown.Where(id => !wanted.Contains(id)).ToList())
-        {
-            if (_quickHost?.Lend(id) is { } card)
-            {
-                QuickPanel.Children.Remove(card);
-                card.CanRemove = false;
-                _quickHost.TakeBack(id);
-            }
-
-            _quickShown.Remove(id);
-        }
-
-        // Pinned ones are shown in the order they were pinned.
-        var index = 0;
-        foreach (var id in wanted)
-        {
-            if (_quickHost?.Lend(id) is not { } card)
-            {
-                continue; // a setting this build does not have
-            }
-
-            if (_quickShown.Add(id))
-            {
-                card.CanRemove = true;
-                card.PinId = string.Empty;
-                card.RemoveRequested += async (_, _) => await UnpinAsync(id);
-            }
-
-            if (!ReferenceEquals(QuickPanel.Children.ElementAtOrDefault(index), card))
-            {
-                QuickPanel.Children.Remove(card);
-                QuickPanel.Children.Insert(Math.Min(index, QuickPanel.Children.Count), card);
-            }
-
-            index++;
-        }
-
-        QuickEmptyText.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (QuickEmptyText.Parent is Panel parent && !ReferenceEquals(parent.Children.LastOrDefault(), QuickEmptyText))
-        {
-            parent.Children.Remove(QuickEmptyText);
-            parent.Children.Add(QuickEmptyText);
-        }
-    }
-
-    private static async Task UnpinAsync(string id)
-    {
-        try
-        {
-            await App.Host.Settings.UpdateAsync(s => s with { Quick = s.Quick with { Ids = Leviathan.ViewModels.Settings.QuickSettingsCatalog.Remove(s.Quick.Ids, id) } }, CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // The choice still applies for this run; the file could not be written.
-        }
-    }
 
     /// <summary>The user asked for the panel to be as tall as All settings, or back to its own height.</summary>
     internal event EventHandler<bool>? ExpandRequested;
@@ -341,12 +260,10 @@ internal sealed partial class StatusHubPanel : UserControl
         ExpandIcon.Glyph = expanded ? "E70D" : "E70E";
     }
 
-    private void OnAllSettingsClick(object sender, RoutedEventArgs e) => AllSettingsRequested?.Invoke(this, EventArgs.Empty);
-
     /// <summary>Shows the Background tab again: jobs, thumbnails, processes. Lists are only replaced when something changed, so an open menu is not closed under the user.</summary>
     internal void RefreshBackground()
     {
-        if (!_ready || _model.Tab != HubTab.Background || !_model.IsOpen)
+        if (!_ready || (_model.Tab is not (HubTab.Background or HubTab.Operations)) || !_model.IsOpen)
         {
             return;
         }
@@ -467,7 +384,7 @@ internal sealed partial class StatusHubPanel : UserControl
     // The numbers of the Background tab (processes, thumbnails) change without an event: look again every two seconds while it is shown.
     private void SyncBackgroundTimer()
     {
-        var wanted = _model.IsOpen && _model.Tab == HubTab.Background;
+        var wanted = _model.IsOpen && _model.Tab is HubTab.Background or HubTab.Operations;
         if (wanted && _backgroundTimer is null)
         {
             _backgroundTimer = DispatcherQueue.CreateTimer();
@@ -914,8 +831,6 @@ internal sealed partial class StatusHubPanel : UserControl
             }
 
             BackgroundPage.Visibility = Show(HubTab.Background);
-            QuickSettingsPage.Visibility = Show(HubTab.QuickSettings);
-            AllSettingsButton.Visibility = Show(HubTab.QuickSettings);
             SpacePage.Visibility = Show(HubTab.Space);
             SyncSpaceTimer();
             PinButton.IsChecked = _model.IsPinned;
@@ -931,7 +846,7 @@ internal sealed partial class StatusHubPanel : UserControl
     }
 
     /// <summary>How many pages <see cref="WarmPage"/> knows (every page except the one that is shown when the hub first opens).</summary>
-    public const int WarmPageCount = 5;
+    public const int WarmPageCount = 4;
 
     /// <summary>
     /// Lays out one page once while the panel is invisible (opacity 0, not hit-testable), so the first time the user opens that tab its
@@ -945,7 +860,7 @@ internal sealed partial class StatusHubPanel : UserControl
             return;
         }
 
-        UIElement page = index switch { 0 => ActivityPage, 1 => BackgroundPage, 2 => DeletedPage, 3 => QuickSettingsPage, _ => SpacePage };
+        UIElement page = index switch { 0 => ActivityPage, 1 => BackgroundPage, 2 => DeletedPage, _ => SpacePage };
         var (visibility, opacity, hitTest) = (Visibility, Opacity, IsHitTestVisible);
         try
         {

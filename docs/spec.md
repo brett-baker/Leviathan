@@ -343,7 +343,7 @@ Actions that don't fit in the bar go into an overflow … menu. Users can pin or
 - **View ▾:** Details, List, Tiles, Large thumbnails, Gallery; density; show hidden / system files; show extensions; preview pane toggle; split pane toggle.
 - **Sort ▾ / Group ▾:** quick access to sort and group fields.
 - **Filter box:** filters the current folder as you type (not a search). Supports `*.mp4`, `size:>1GB`, `tag:red`, `duration:<2m`.
-- **Options ⚙:** opens Settings (§17), and a menu with Folder options, Operations queue, Soft-delete bin, Diagnostics.
+- **Options ⚙:** opens Settings (§17), and a menu with Folder options, Operations queue, Trash, Diagnostics.
 
 * **Panes:** a three-button group (single pane, split side by side, split top and bottom) changes the current tab's layout, so a split can be opened and closed back to one pane with one click. The same group sits beside the address bar on the mockups.
 * **Preview pane toggle** (Alt+P) next to the pane group.
@@ -424,7 +424,7 @@ Layout, sort, grouping and columns are remembered per folder, with inheritance: 
 Right-click the header for a quick list of columns to show or hide; drag to reorder; double-click a divider to auto-fit. **View → Columns…** (also at the bottom of the header's right-click menu) opens a column chooser: every available column grouped as below, with a search box, tick boxes, drag to reorder, default width, and "Reset to default" / "Apply to all folders of this type". The chosen set is saved with the folder's view settings (§8.1). Available columns:
 
 - **File system:** Name, Extension, Type, Size, Size on disk, Date modified, Date created, Date accessed, Attributes, Owner, Path, Link target, Item count (folders, computed lazily)
-- **Leviathan:** Tags, Soft-deleted date, Checksum (when computed), Duplicate group
+- **Leviathan:** Tags, Date trashed, Checksum (when computed), Duplicate group
 - **Media (ffprobe, D16):** Duration, Resolution, Frame rate, Video codec, Audio codec, Bitrate, Container, HDR, Audio channels, Audio language(s), Subtitle tracks
 - **Image (EXIF):** Dimensions, Date taken, Camera, Lens, ISO, GPS present
 - **Audio:** Artist, Album, Title, Track, Year, Genre
@@ -700,7 +700,7 @@ One conflict dialog for the whole job, not one per file. Options: Replace, Skip,
 
 Soft delete moves the item into the share's own recycle folder when there is one: Synology `#recycle` (and QNAP `@Recycle`), detected when the share is first opened. The NAS's own recycle-bin rules and web UI then cover these files too. Where no recycle folder exists, Leviathan uses its own hidden `.leviathan-trash` folder at the root of the share (or the highest folder you can write to). Either way it is a rename on the same share, so it is instant even for a 100 GB file. Leviathan keeps its own manifest of original path and deletion time, so Restore works in both cases.
 
-- The **Soft-delete bin** view lists all soft-deleted items across shares, with Restore and Purge.
+- The **Trash** view lists all soft-deleted items across shares, with Restore and Purge.
 - Automatic purge after a configurable age (default 30 days) or when the bin passes a size limit; purges run in the worker and are reported.
 - Ctrl+Z restores the last delete, wherever it went.
 - Leviathan hides `.leviathan-trash` folders by default; other tools will see them as hidden folders.

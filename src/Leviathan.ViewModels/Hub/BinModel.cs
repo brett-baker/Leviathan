@@ -5,7 +5,7 @@ using Leviathan.ViewModels.Transfers;
 
 namespace Leviathan.ViewModels.Hub;
 
-/// <summary>The seam to the worker for the Soft-delete bin (spec §12.5): the window decides what and confirms, the worker does it.</summary>
+/// <summary>The seam to the worker for the Trash (spec §12.5): the window decides what and confirms, the worker does it.</summary>
 public interface IBinService
 {
     /// <summary>Everything in the bin across shares; folder sizes are not added up.</summary>
@@ -21,7 +21,7 @@ public interface IBinService
     Task<TransferOutcome> PurgeOldAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>One row of the Soft-delete bin.</summary>
+/// <summary>One row of the Trash.</summary>
 /// <param name="Entry">The item as the worker listed it.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Where">The folder it was deleted from.</param>
@@ -30,7 +30,7 @@ public interface IBinService
 public sealed record BinRow(BinEntryInfo Entry, string Name, string Where, string Deleted, string Size);
 
 /// <summary>
-/// What the Soft-delete bin tab of the status hub shows (spec §12.5, §16.1): every soft-deleted item across shares, newest first,
+/// What the Trash tab of the status hub shows (spec §12.5, §16.1): every soft-deleted item across shares, newest first,
 /// with a line saying how much there is and which shares could not be read. Reading is the worker's, so this never touches a share.
 /// </summary>
 public sealed class BinModel

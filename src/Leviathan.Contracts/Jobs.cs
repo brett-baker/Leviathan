@@ -354,7 +354,7 @@ public sealed record JobRequest(JobKind Kind, IReadOnlyList<string> Sources, str
     public bool KeepOwnTrash { get; init; } = true;
 
     /// <summary>
-    /// Purge only: when set, the job ignores <see cref="Sources"/> and empties the Soft-delete bin by this rule (the automatic purge,
+    /// Purge only: when set, the job ignores <see cref="Sources"/> and empties the Trash by this rule (the automatic purge,
     /// spec §12.5). When null the job purges exactly the soft-deleted items in <see cref="Sources"/>.
     /// </summary>
     public PurgePolicy? PurgePolicy { get; init; }
@@ -553,7 +553,7 @@ public sealed record ConcurrencyLimits(int MaxRunningJobs = 3, int MaxPerDevice 
 /// <param name="IsFolder">True for a folder.</param>
 public sealed record BinEntryInfo(string Original, string Trashed, DateTimeOffset DeletedAt, long SizeBytes, bool IsFolder);
 
-/// <summary>What the Soft-delete bin holds across every share Leviathan has deleted from.</summary>
+/// <summary>What the Trash holds across every share Leviathan has deleted from.</summary>
 /// <param name="Items">Everything still there, newest deletion first.</param>
 /// <param name="Unreachable">Trash folders that could not be read (a share is off or refused access): their items are not listed.</param>
 public sealed record BinListing(IReadOnlyList<BinEntryInfo> Items, IReadOnlyList<string> Unreachable);

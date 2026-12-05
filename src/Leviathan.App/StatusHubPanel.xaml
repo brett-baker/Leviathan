@@ -260,12 +260,11 @@
         </Grid.ColumnDefinitions>
         <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
         <SelectorBar x:Name="Tabs" SelectionChanged="OnTabSelected">
-          <SelectorBarItem Text="Quick settings" Tag="QuickSettings" />
           <SelectorBarItem x:Name="OperationsItem" Text="Queue" Tag="Operations" />
-          <SelectorBarItem Text="Background" Tag="Background" />
-          <SelectorBarItem Text="Soft-delete bin" Tag="Deleted" />
+          <SelectorBarItem Text="Services" Tag="Background" />
+          <SelectorBarItem Text="Trash" Tag="Deleted" />
+          <SelectorBarItem Text="Logs" Tag="Activity" Visibility="Collapsed" />
           <SelectorBarItem Text="Space" Tag="Space" />
-          <SelectorBarItem Text="Logs" Tag="Activity" />
         </SelectorBar>
         </ScrollViewer>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
@@ -273,14 +272,6 @@
                         Click="OnExpandClick" AutomationProperties.Name="Make taller" ToolTipService.ToolTip="Make the panel as tall as All settings; click again to put it back">
             <FontIcon x:Name="ExpandIcon" Glyph="&#xE70E;" FontSize="14" />
           </ToggleButton>
-          <!-- Beside the pin, so the full settings are one click away however long the quick list gets. -->
-          <Button x:Name="AllSettingsButton" Padding="10,4" Margin="0,0,6,0" MinHeight="0" Click="OnAllSettingsClick" Visibility="Collapsed"
-                  AutomationProperties.Name="All settings" ToolTipService.ToolTip="Open all settings">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <FontIcon Glyph="&#xE713;" FontSize="14" />
-              <TextBlock Text="All settings" />
-            </StackPanel>
-          </Button>
           <ToggleButton x:Name="PinButton" Width="32" Height="32" Padding="0" Background="Transparent" BorderThickness="0"
                         Click="OnPinClick" AutomationProperties.Name="Keep open"
                         ToolTipService.ToolTip="Keep open: stays up until you close it" />
@@ -313,6 +304,7 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Grid ColumnSpacing="8">
@@ -342,9 +334,29 @@
               <Button x:Name="OpRemoveButton" Content="Remove" Tag="Remove" Click="OnSelectionActionClick" ToolTipService.ToolTip="Take off the list" />
             </StackPanel>
           </ScrollViewer>
-          <ListView AutomationProperties.Name="Queue" x:Name="OperationList" Grid.Row="2" SelectionMode="Extended" ItemTemplateSelector="{StaticResource OperationSelector}" ItemContainerStyleSelector="{StaticResource OperationContainers}"
+      <Border Grid.Row="2" Style="{StaticResource SectionCardStyle}">
+        <StackPanel Spacing="4">
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Threads" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+            <Button x:Name="PauseAllButton" Grid.Column="1" Content="Pause all" Click="OnPauseAllClick" />
+            <Button x:Name="ResumeAllButton" Grid.Column="2" Content="Resume all" Click="OnResumeAllClick" />
+          </Grid>
+          <TextBlock x:Name="FolderSizeText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          <!-- One row for each background thread (Settings > Operations); what has finished is in the Queue's History. -->
+          <ItemsControl AutomationProperties.Name="Threads" x:Name="SlotList" ItemTemplate="{StaticResource SlotTemplate}" />
+          <TextBlock x:Name="WaitingHeader" Text="Waiting" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" Visibility="Collapsed" />
+          <ListView AutomationProperties.Name="Waiting background tasks" x:Name="TaskList" SelectionMode="None" ItemTemplate="{StaticResource TaskTemplate}" MaxHeight="140" />
+          <TextBlock x:Name="TasksEmpty" Visibility="Collapsed" />
+        </StackPanel>
+      </Border>
+          <ListView AutomationProperties.Name="Queue" x:Name="OperationList" Grid.Row="3" SelectionMode="Extended" ItemTemplateSelector="{StaticResource OperationSelector}" ItemContainerStyleSelector="{StaticResource OperationContainers}"
                     SelectionChanged="OnOperationSelectionChanged" RightTapped="OnOperationRightTapped" />
-          <TextBlock x:Name="NothingText" Grid.Row="2" Text="Nothing is running. Copies, moves and deletes appear here."
+          <TextBlock x:Name="NothingText" Grid.Row="3" Text="Nothing is running. Copies, moves and deletes appear here."
                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,12,0,0" Visibility="Collapsed" />
         </Grid>
         <Grid x:Name="ActivityPage" RowSpacing="6" Visibility="Collapsed">
@@ -423,31 +435,11 @@
             <TextBox x:Name="BinSearch" Grid.Column="2" PlaceholderText="Search the bin" TextChanged="OnBinSearchChanged" AutomationProperties.Name="Search the bin" />
           </Grid>
           <TextBlock x:Name="BinMessage" Grid.Row="2" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
-          <ListView AutomationProperties.Name="Soft-deleted items" x:Name="BinList" Grid.Row="3" SelectionMode="Extended" ItemTemplate="{StaticResource BinTemplate}" ItemContainerStyle="{StaticResource LogCardStyle}"
+          <ListView AutomationProperties.Name="Trashed items" x:Name="BinList" Grid.Row="3" SelectionMode="Extended" ItemTemplate="{StaticResource BinTemplate}" ItemContainerStyle="{StaticResource LogCardStyle}"
                     SelectionChanged="OnBinSelectionChanged" />
         </Grid>
         <ScrollViewer x:Name="BackgroundPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="10" Padding="0,0,8,8">
-            <Border Style="{StaticResource SectionCardStyle}">
-              <StackPanel Spacing="4">
-                <Grid ColumnSpacing="8">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="Folder sizes and other background work" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
-                  <Button x:Name="PauseAllButton" Grid.Column="1" Content="Pause all" Click="OnPauseAllClick" />
-                  <Button x:Name="ResumeAllButton" Grid.Column="2" Content="Resume all" Click="OnResumeAllClick" />
-                </Grid>
-                <TextBlock x:Name="FolderSizeText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <!-- One row for each background thread (Settings > Operations); what has finished is in the Queue's History. -->
-                <ItemsControl AutomationProperties.Name="Background threads" x:Name="SlotList" ItemTemplate="{StaticResource SlotTemplate}" />
-                <TextBlock x:Name="WaitingHeader" Text="Waiting" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" Visibility="Collapsed" />
-                <ListView AutomationProperties.Name="Waiting background tasks" x:Name="TaskList" SelectionMode="None" ItemTemplate="{StaticResource TaskTemplate}" MaxHeight="200" />
-                <TextBlock x:Name="TasksEmpty" Visibility="Collapsed" />
-              </StackPanel>
-            </Border>
             <Border Style="{StaticResource SectionCardStyle}">
               <StackPanel Spacing="4">
                 <TextBlock Text="Thumbnails" Style="{StaticResource BodyStrongTextBlockStyle}" />
@@ -499,13 +491,6 @@
                 <ItemsControl x:Name="ProcessList" ItemTemplate="{StaticResource ProcessTemplate}" />
               </StackPanel>
             </Border>
-          </StackPanel>
-        </ScrollViewer>
-        <ScrollViewer x:Name="QuickSettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-          <!-- The cards are the real ones from a settings sheet kept for the purpose (QuickSettingsHost); nothing is drawn here until one is pinned. -->
-          <StackPanel x:Name="QuickPanel" Spacing="4" Padding="0,0,8,8">
-            <TextBlock x:Name="QuickEmptyText" TextWrapping="Wrap" Margin="1,4,0,2" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="Pin a setting from All settings to populate Quick settings." />
           </StackPanel>
         </ScrollViewer>
         <Grid x:Name="SpacePage" Margin="4,8,0,0" RowSpacing="6" Visibility="Collapsed">

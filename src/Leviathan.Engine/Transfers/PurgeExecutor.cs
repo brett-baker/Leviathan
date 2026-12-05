@@ -6,7 +6,7 @@ using Leviathan.Engine.Execution;
 namespace Leviathan.Engine.Transfers;
 
 /// <summary>
-/// Deletes soft-deleted items for good (spec §12.5): the ones the user picked in the Soft-delete bin, or, when the request carries a
+/// Deletes soft-deleted items for good (spec §12.5): the ones the user picked in the Trash, or, when the request carries a
 /// <see cref="PurgePolicy"/>, whatever the age and size limits say. It only ever touches things inside a recycle folder, so a wrong
 /// path in a request cannot delete a live file. Each item is reported, and the manifest line goes with it.
 /// </summary>

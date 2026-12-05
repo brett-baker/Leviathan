@@ -6,7 +6,7 @@ namespace Leviathan.Engine.Transfers;
 
 /// <summary>
 /// The trash folders Leviathan has made (spec §12.5): <c>\\nas\media\.leviathan-trash</c>, or one deeper when the share root could
-/// not be written to. Remembering them is what lets the Soft-delete bin list "everything across shares" without crawling any share.
+/// not be written to. Remembering them is what lets the Trash list "everything across shares" without crawling any share.
 /// Kept in a small JSON file written beside itself and swapped in. Thread-safe.
 /// </summary>
 public sealed class BinRegistry

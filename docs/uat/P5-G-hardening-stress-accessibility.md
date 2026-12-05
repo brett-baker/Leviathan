@@ -66,7 +66,7 @@ Unplug the mouse or just do not touch it. Note every place you get stuck.
 
 | # | Do | Expect |
 |---|----|--------|
-| 25 | Tab through the main window with Narrator on. | Each button, slider, progress bar and list announces a **name** (examples fixed in G4: "Seek", "Space used on this drive", "Free space on this drive", "Thumbnail size", "Operations", "Recent activity", "Soft-deleted items", "Settings pages", "Key bindings"). Write down anything announced as just "button" or the control type alone. |
+| 25 | Tab through the main window with Narrator on. | Each button, slider, progress bar and list announces a **name** (examples fixed in G4: "Seek", "Space used on this drive", "Free space on this drive", "Thumbnail size", "Operations", "Recent activity", "Trashed items", "Settings pages", "Key bindings"). Write down anything announced as just "button" or the control type alone. |
 | 26 | Move through the file list with arrows. | Each row announces its **name** and ideally type, size and date. **Unchecked:** whether the templated rows announce a useful name; note exactly what is read. |
 | 27 | Open the status bar parts. | Their text (item count, selection) is read as the button's name. |
 | 28 | Open the Duplicates, Bulk rename and Sync windows. | Fields announce their headers (Find, Replace with, Left folder, Sync mode…). Red conflict rows should be announced as a conflict, not only coloured: **note if not**. |

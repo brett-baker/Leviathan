@@ -40,7 +40,7 @@ public interface IWorkerService
     Task<JobReport?> GetReportAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The Soft-delete bin: everything soft-deleted across the shares Leviathan has deleted from (spec §12.5), read from the trash
+    /// The Trash: everything soft-deleted across the shares Leviathan has deleted from (spec §12.5), read from the trash
     /// folders' manifests. <paramref name="measureFolders"/> also adds up folder sizes, which can be slow on a share.
     /// </summary>
     Task<BinListing> GetBinAsync(bool measureFolders, CancellationToken cancellationToken);

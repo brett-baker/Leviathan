@@ -3,7 +3,7 @@ using Leviathan.Contracts;
 namespace Leviathan.ViewModels.Hub;
 
 /// <summary>
-/// Decides when the automatic purge of the Soft-delete bin runs (spec §12.5): a short while after start-up, then once a day, with the
+/// Decides when the automatic purge of the Trash runs (spec §12.5): a short while after start-up, then once a day, with the
 /// limits read each time so a change in Settings applies at the next run. The purge itself is a background job in the worker, with a
 /// report; this only asks for it. A limit of zero is off, and when both are off nothing is asked. If the worker is away the run is
 /// skipped and the next day's catches up, since an old item stays in the bin a day longer at worst.

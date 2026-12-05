@@ -133,7 +133,6 @@ public sealed partial class MainWindow
             };
             panel.WidthRequested += (_, width) => hub.SetWidth(width, BodyArea.ActualWidth);
             panel.PlaceRequested += (_, placement) => hub.Place(placement);
-            panel.AllSettingsRequested += (_, _) => Run(CommandIds.SettingsOpen);
             panel.GoToRequested += (_, where) => Run(CommandIds.NavGo, where);
             panel.CancelJobRequested += async (_, id) => await App.Host.Transfers.CancelAsync(id);
             panel.UndoRequested += (_, _) => Run(CommandIds.EditUndo);
@@ -235,7 +234,7 @@ public sealed partial class MainWindow
         }
     }
 
-    // Options > Soft-delete bin (spec 12.5). Toggle would close the hub when the bin tab is already showing, which is not what a menu item means.
+    // Options > Trash (spec 12.5). Toggle would close the hub when the bin tab is already showing, which is not what a menu item means.
     private void OnHubBinClick(object sender, RoutedEventArgs e)
     {
         var hub = _viewModel.Hub;
@@ -245,6 +244,16 @@ public sealed partial class MainWindow
         }
 
         Run(CommandIds.HubToggle, parameter: HubTab.Deleted);
+    }
+
+    // Settings > Advanced > Logs: the sheet closes and the hub shows the Logs page (it has no tab of its own any more).
+    private void ShowLogs()
+    {
+        _viewModel.SettingsSheet.Close();
+        if (!(_viewModel.Hub.IsOpen && _viewModel.Hub.Tab == HubTab.Activity))
+        {
+            Run(CommandIds.HubToggle, parameter: HubTab.Activity);
+        }
     }
 
     internal void OnFreeSpaceTapped(object sender, TappedRoutedEventArgs e) => Run(CommandIds.HubToggle, parameter: HubTab.Space);

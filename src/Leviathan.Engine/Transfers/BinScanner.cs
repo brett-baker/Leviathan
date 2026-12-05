@@ -23,7 +23,7 @@ public sealed record BinScan(IReadOnlyList<BinItem> Items, IReadOnlyList<Locatio
 
 /// <summary>
 /// Lists the soft-deleted items across every trash folder in the <see cref="BinRegistry"/> by reading their manifests (spec §12.5),
-/// so the Soft-delete bin never crawls a share. An item whose file is gone (purged by hand, restored by another tool) is left out. A
+/// so the Trash never crawls a share. An item whose file is gone (purged by hand, restored by another tool) is left out. A
 /// share that does not answer is reported, not waited for beyond the file system's own timeout, and does not hide the others.
 /// </summary>
 public sealed class BinScanner(BinRegistry registry)

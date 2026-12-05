@@ -52,7 +52,7 @@ public sealed class DeleteExecutor : IJobExecutor
     /// <param name="time">Clock.</param>
     /// <param name="recycleFolders">Finds (and remembers) each share's recycle folder; a new one when null.</param>
     /// <param name="volumes">Tells what kind of drive a drive letter is, so plain Delete follows the table of spec §12.5; when null every drive letter is trusted to have a Recycle Bin.</param>
-    /// <param name="bin">Remembers each trash folder used, so the Soft-delete bin can find the items (spec §12.5); not kept when null.</param>
+    /// <param name="bin">Remembers each trash folder used, so the Trash can find the items (spec §12.5); not kept when null.</param>
     /// <param name="maxParallel">How many items of one job are deleted at once (1 = one after the other).</param>
     public DeleteExecutor(IFileSystem fileSystem, IRecycleBin recycleBin, TimeProvider? time = null, RecycleFolders? recycleFolders = null, IVolumeInfo? volumes = null, BinRegistry? bin = null, int maxParallel = DefaultParallelism)
     {

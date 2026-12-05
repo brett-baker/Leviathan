@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace Leviathan.App;
 
 /// <summary>
-/// The Soft-delete bin tab (spec §12.5): what was deleted from network shares, with Restore, Delete permanently and a button that
+/// The Trash tab (spec §12.5): what was deleted from network shares, with Restore, Delete permanently and a button that
 /// applies the retention limits now. Reading and acting are the worker's; this only lists, asks for a confirmation before anything
 /// that cannot be undone, and says what it started.
 /// </summary>

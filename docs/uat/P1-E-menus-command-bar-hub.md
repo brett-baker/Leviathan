@@ -50,7 +50,7 @@
 
 | # | Do | Expect |
 |---|----|--------|
-| 17 | Press **Ctrl+Shift+O**, or click the chevron at the right of the status bar. | A fly-up panel opens with tabs **Operations, Activity, Background, Quick settings, Space** (and the Soft-delete bin from the Options menu). |
+| 17 | Press **Ctrl+Shift+O**, or click the chevron at the right of the status bar. | A fly-up panel opens with tabs **Operations, Activity, Background, Quick settings, Space** (and the Trash from the Options menu). |
 | 18 | Drag its top edge to change height. Close with **Esc**, reopen. | The height is remembered. Clicking outside closes it unless it is **pinned**. |
 | 19 | Choose dock bottom, dock right, and pop out. | The hub moves; popped out it is its own window. Restart: the position is remembered. |
 | 20 | **Activity** tab: run a few commands (rename, delete, copy), then look. | Every command is listed with its arguments, newest first. Type in the search box to filter; choose a row's go-to-location, undo and copy/export actions. Entries older than 7 days are dropped. |

@@ -6,7 +6,7 @@ namespace Leviathan.App;
 
 /// <summary>
 /// The work the app does on a timer or in the background for as long as it runs: closing idle server connections, rechecking cloud
-/// states, the search index crawl, the sync pair check, the Soft-delete bin purge and the folder size recount. They used to start from inside
+/// states, the search index crawl, the sync pair check, the Trash purge and the folder size recount. They used to start from inside
 /// <c>AppHost.Create</c>, so building the host had side effects; now <c>App</c> starts them once the host exists (spec §3.4).
 /// Must be called on the UI thread (the sync timer belongs to its dispatcher queue).
 /// </summary>
@@ -20,7 +20,7 @@ internal static class BackgroundSchedules
         RunSearchIndex(host);
         CheckSyncPairsEachMinute(host, queue);
 
-        // The automatic purge of the Soft-delete bin: a while after start-up, then daily, by the limits in Settings (spec 12.5).
+        // The automatic purge of the Trash: a while after start-up, then daily, by the limits in Settings (spec 12.5).
         _ = new BinPurgeSchedule().RunAsync(() => host.Settings.Current.Files.BinPolicy(), host.BinService.SubmitPolicyAsync, CancellationToken.None);
 
         // Network drives the user opted in are counted again once a day (spec 12.7).

@@ -7,7 +7,7 @@ using Leviathan.ViewModels.Transfers;
 namespace Leviathan.App;
 
 /// <summary>
-/// The Soft-delete bin's seam to the worker (spec §12.5): listing, restoring and purging are worker jobs, journaled and reported like
+/// The Trash's seam to the worker (spec §12.5): listing, restoring and purging are worker jobs, journaled and reported like
 /// any other, so the window never touches a share. The automatic purge asks through <see cref="SubmitPolicyAsync"/>, as a background job.
 /// </summary>
 internal sealed class WorkerBinService(WorkerTransfers transfers, Func<FilesSettings> settings) : IBinService
@@ -57,7 +57,7 @@ internal sealed class WorkerBinService(WorkerTransfers transfers, Func<FilesSett
     private static JobRequest PolicyJob(PurgePolicy policy) => new(JobKind.Purge, [], null)
     {
         PurgePolicy = policy,
-        Title = "Empty old items from the Soft-delete bin",
+        Title = "Empty old items from the Trash",
     };
 
     private static List<LocationPath> Parse(IEnumerable<string> paths) =>

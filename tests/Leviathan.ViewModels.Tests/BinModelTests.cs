@@ -5,7 +5,7 @@ using Leviathan.ViewModels.Transfers;
 
 namespace Leviathan.ViewModels.Tests;
 
-/// <summary>The Soft-delete bin tab (spec §12.5, §16.1) and its automatic purge schedule.</summary>
+/// <summary>The Trash tab (spec §12.5, §16.1) and its automatic purge schedule.</summary>
 public sealed class BinModelTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);

@@ -73,7 +73,7 @@ public sealed class WorkerService : IWorkerService
     /// <param name="host">The job host.</param>
     /// <param name="identities">Server identities, so names of one server share a limit.</param>
     /// <param name="bandwidth">The bandwidth controller.</param>
-    /// <param name="bin">Reads the Soft-delete bin; the bin is reported empty without it.</param>
+    /// <param name="bin">Reads the Trash; the bin is reported empty without it.</param>
     public WorkerService(JobHost host, ServerIdentityMap? identities = null, BandwidthController? bandwidth = null, Leviathan.Engine.Transfers.BinScanner? bin = null)
     {
         _bin = bin;
