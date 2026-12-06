@@ -194,6 +194,7 @@ public sealed partial class MainWindow : Window, IShellActions
         }
 
         ShowStalls();
+        StartLicenseCheck();
         using (UiTrace.Begin("ctor: command bar"))
         {
             InitializeCommandBar();

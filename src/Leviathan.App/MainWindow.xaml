@@ -363,7 +363,7 @@
           <!-- The status hub (spec 16.1): the chevron opens it; the badge counts failed jobs nobody has looked at. -->
           <Grid Grid.Column="2" VerticalAlignment="Center">
             <Button x:Name="HubChevron" Style="{StaticResource StatusPart}" Click="OnHubChevronClick" AutomationProperties.Name="Status hub"
-                    ToolTipService.ToolTip="Operations, activity, background tasks and quick settings (Ctrl+Shift+O)" />
+                    ToolTipService.ToolTip="Queue, services, trash and space (Ctrl+Shift+O)" />
             <InfoBadge x:Name="HubBadge" Value="0" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" />
           </Grid>
         </Grid>
@@ -383,6 +383,11 @@
             <Button x:Name="OfflineRetryButton" Content="Retry" Click="OnOfflineRetryClick" />
             <Button x:Name="OfflineToggleButton" Content="Work offline" Click="OnOfflineToggleClick" />
           </StackPanel>
+        </InfoBar>
+
+        <!-- The Store build's free trial: how many days are left, and a way to buy. Never shown outside the Store build. -->
+        <InfoBar x:Name="TrialBar" Grid.Row="1" Severity="Informational" IsOpen="False" IsClosable="True" Margin="8,8,8,0">
+          <Button x:Name="TrialBuyButton" Content="Buy Leviathan" Click="OnTrialBuyClick" Margin="0,0,0,8" />
         </InfoBar>
 
         <!-- The panes of the tab (spec 15.1): the first pane always, the second while the tab is split. The gap between them is 6 px. -->
